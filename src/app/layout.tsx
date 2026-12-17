@@ -12,8 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="h-full antialiased" data-scroll-behavior="smooth">
-    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
+    <html lang="en" className="h-full antialiased" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {/* Apply the saved palette before first paint, including on a hard reload. */}
         <script dangerouslySetInnerHTML={{ __html: `

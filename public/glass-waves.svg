@@ -18,15 +18,13 @@
       <stop stop-color="white" stop-opacity=".8"/>
       <stop offset="1" stop-color="#c5e8ff" stop-opacity=".1"/>
     </linearGradient>
-    <filter id="soft" x="-20%" y="-100%" width="140%" height="300%" color-interpolation-filters="sRGB">
-      <feGaussianBlur stdDeviation="16"/>
+    <filter id="soft" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="6"/>
     </filter>
   </defs>
-  <path d="M-80 95C310 465 660 169 1080 367S1470 366 1700 240V700H-80Z" fill="url(#swell)" opacity=".65"/>
-  <path d="M-80 95C310 465 660 169 1080 367S1470 366 1700 240" stroke="white" opacity=".75" stroke-width="2"/>
-  <path d="M-80 355C300 37 690 653 1240 311Q1520 137 1700 183V700H-80Z" fill="url(#fold)" opacity=".76"/>
-  <path d="M-80 355C300 37 690 653 1240 311Q1520 137 1700 183" stroke="white" opacity=".85" stroke-width="2"/>
-  <path d="M-70 372C465 114 606 691 1260 322Q1550 155 1690 198" stroke="#3786ff" opacity=".42" stroke-width="44" filter="url(#soft)"/>
-  <path d="M-80 398C360 170 515 647 1180 409T1680 324V700H-80Z" fill="url(#light)" opacity=".86"/>
-  <path d="M-80 398C360 170 515 647 1180 409T1680 324" stroke="white" opacity=".85" stroke-width="2"/>
+  <g opacity=".30" filter="url(#soft)">
+    <path d="M-80 95C310 465 660 169 1080 367S1470 366 1700 240V700H-80Z" fill="url(#swell)" opacity=".73"/>
+    <path d="M-80 355C300 37 690 653 1240 311Q1520 137 1700 183V700H-80Z" fill="url(#fold)" opacity=".73"/>
+    <path d="M-80 398C360 170 515 647 1180 409T1680 324V700H-80Z" fill="url(#light)" opacity=".86"/>
+  </g>
 </svg>

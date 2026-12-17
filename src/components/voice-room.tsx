@@ -17,6 +17,8 @@ import type { SealedLiveQuery } from "@neon/realtime/client";
 import { realtimeClient } from "@/lib/realtime/client";
 import { AgoraVoiceClient } from "@/lib/agora-client";
 import { ShareActions } from "./share-actions";
+import { FeatureShell } from "./atu/feature-shell";
+import styles from "./community.module.css";
 
 type Role = "host" | "speaker" | "listener";
 type Room = {
@@ -415,9 +417,9 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
 
   if (!room)
     return (
-      <main className="grid min-h-screen place-items-center bg-[#f7f3ef] p-6">
-        <p>{error || "Loading room…"}</p>
-      </main>
+      <FeatureShell active="rooms">
+        <div className={styles.empty}><p>{error || "Loading room…"}</p></div>
+      </FeatureShell>
     );
   const speakers = participants.filter(
     (participant) => participant.role !== "listener",
@@ -427,101 +429,44 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
   );
   const isHost = current?.role === "host";
   return (
-    <main className="min-h-screen bg-[#f7f3ef] px-5 py-6 pb-32 text-[#142d4e] sm:px-10">
-      <div className="mx-auto max-w-5xl">
-        <div className="flex items-center justify-between">
-          <Link
-            href="/rooms"
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[#d77b5d]"
-          >
-            ← Live rooms
-          </Link>
+    <FeatureShell active="rooms">
+      <div className={styles.room}>
+        <div className={styles.heroTop}>
+          <Link href="/rooms" className={styles.back}>← Live rooms</Link>
           <ShareActions title={room.name} code={room.agoraChannel} />
-          <div className="flex items-center gap-3 rounded-full bg-white px-3 py-2 shadow-sm">
-            <Radio size={15} className="text-rose-500" />{" "}
-            <span className="text-xs font-bold uppercase tracking-wide">
-              {room.status === "ended" ? "Ended" : "Live"}
-            </span>
+          <span className={styles.live}>
+            <Radio size={14} />
+            {room.status === "ended" ? "Ended" : "Live"}
             {sealedQuery && (
               <LiveRoomSync roomId={roomId} query={sealedQuery} onRows={applyLiveRows} />
             )}
-          </div>
+          </span>
         </div>
-        <header className="relative mt-8 overflow-hidden rounded-[2rem] bg-[#142d4e] p-7 text-white shadow-xl shadow-[#142d4e]/15 sm:p-10">
-          <div className="absolute -right-16 -top-20 size-64 rounded-full bg-[#d77b5d]/20" />
-          <div className="relative">
-            <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wide">
-              {room.category}
-            </span>
-            <h1 className="mt-5 max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">
-              {room.name}
-            </h1>
-            <p className="mt-4 max-w-2xl leading-7 text-white/75">
-              {room.description || "A live community conversation."}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2 text-xs font-semibold text-white/75">
-              <span className="rounded-full bg-white/10 px-3 py-2">
-                {participants.length}/{room.maxParticipants} in room
-              </span>
-              <span className="rounded-full bg-white/10 px-3 py-2">
-                {remoteCount} audio connections
-              </span>
-            </div>
+        <header className={styles.hero}>
+          <span className={styles.badge}>{room.category}</span>
+          <h1>{room.name}</h1>
+          <p>{room.description || "A live community conversation."}</p>
+          <div className={styles.chips}>
+            <span>{participants.length}/{room.maxParticipants} in room</span>
+            <span>{remoteCount} audio connections</span>
           </div>
         </header>
-        {error && (
-          <p
-            role="alert"
-            className="mt-5 rounded-2xl bg-red-50 p-4 text-sm text-red-700"
-          >
-            {error}
-          </p>
-        )}
-        {notice && (
-          <p
-            role="status"
-            className="mt-5 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-700"
-          >
-            {notice}
-          </p>
-        )}
-        <section
-          aria-labelledby="stage-heading"
-          className="mt-8 rounded-[2rem] bg-white p-6 shadow-sm sm:p-8"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <h2
-              id="stage-heading"
-              className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-slate-500"
-            >
-              <ShieldCheck size={17} className="text-[#d77b5d]" /> On stage ·{" "}
-              {speakers.length}
-            </h2>
-            <span className="text-xs text-slate-400">The conversation</span>
+        {error && <p role="alert" className={styles.alert}>{error}</p>}
+        {notice && <p role="status" className={styles.status}>{notice}</p>}
+        <section aria-labelledby="stage-heading" className={styles.panel}>
+          <div className={styles.panelHead}>
+            <h2 id="stage-heading"><ShieldCheck size={17} /> On stage · {speakers.length}</h2>
+            <span>The conversation</span>
           </div>
-          <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <div className={styles.stage}>
             {speakers.map((participant) => (
-              <div
-                key={participant.id}
-                className="rounded-3xl border border-[#eee5df] bg-[#fffaf7] p-5 text-center shadow-sm"
-              >
-                <div className="relative mx-auto grid size-20 place-items-center rounded-full bg-[#f5eee9] text-[#d77b5d]">
-                  <UserRound size={30} />
-                  {!participant.isMuted && (
-                    <span className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-emerald-500 text-white">
-                      <Mic size={13} />
-                    </span>
-                  )}
+              <div key={participant.id} className={styles.speaker}>
+                <div className={styles.avatar}>
+                  <UserRound size={28} />
+                  {!participant.isMuted && <span className={styles.mic}><Mic size={12} /></span>}
                 </div>
-                <p className="mt-3 truncate text-sm font-bold">
-                  {participant.userId === current?.userId
-                    ? "You"
-                    : `Member ${participant.userId.slice(0, 6)}`}
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  {participant.role}
-                  {participant.isMuted ? " · muted" : " · speaking"}
-                </p>
+                <strong>{participant.userId === current?.userId ? "You" : `Member ${participant.userId.slice(0, 6)}`}</strong>
+                <small>{participant.role}{participant.isMuted ? " · muted" : " · speaking"}</small>
                 {isHost && participant.role !== "host" && (
                   <button
                     onClick={() =>
@@ -530,49 +475,27 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
                         body: JSON.stringify({ action: "demote" }),
                       }).catch((e) => setError(e.message))
                     }
-                    className="mt-3 text-xs font-semibold text-[#d77b5d]"
+                    className={styles.textButton}
                   >
                     Move to listeners
                   </button>
                 )}
               </div>
             ))}
-            {!speakers.length && (
-              <p className="col-span-full py-12 text-center text-sm text-slate-500">
-                The stage is waiting for the first speaker.
-              </p>
-            )}
+            {!speakers.length && <p className={styles.quiet}>The stage is waiting for the first speaker.</p>}
           </div>
         </section>
-        <section
-          aria-labelledby="listeners-heading"
-          className="mt-6 rounded-[2rem] bg-white p-6 shadow-sm sm:p-8"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <h2
-              id="listeners-heading"
-              className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-slate-500"
-            >
-              <Volume2 size={17} className="text-[#d77b5d]" /> Listeners ·{" "}
-              {listeners.length}
-            </h2>
-            <span className="text-xs text-slate-400">Listening quietly</span>
+        <section aria-labelledby="listeners-heading" className={styles.panel}>
+          <div className={styles.panelHead}>
+            <h2 id="listeners-heading"><Volume2 size={17} /> Listeners · {listeners.length}</h2>
+            <span>Listening quietly</span>
           </div>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className={styles.listeners}>
             {listeners.map((participant) => (
-              <div
-                key={participant.id}
-                className="flex items-center justify-between rounded-2xl border border-slate-100 bg-[#fbfcfd] px-4 py-3"
-              >
-                <span className="flex min-w-0 items-center gap-3 text-sm font-semibold">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e8f1f7] text-[#142d4e]">
-                    <UserRound size={17} />
-                  </span>
-                  <span className="truncate">
-                    {participant.userId === current?.userId
-                      ? "You"
-                      : `Member ${participant.userId.slice(0, 6)}`}
-                  </span>
+              <div key={participant.id} className={styles.listener}>
+                <span className={styles.person}>
+                  <span className={styles.mini}><UserRound size={16} /></span>
+                  <span>{participant.userId === current?.userId ? "You" : `Member ${participant.userId.slice(0, 6)}`}</span>
                 </span>
                 {isHost && (
                   <button
@@ -582,31 +505,24 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
                         body: JSON.stringify({ action: "promote" }),
                       }).catch((e) => setError(e.message))
                     }
-                    className="rounded-full px-3 py-2 text-xs font-semibold text-[#d77b5d] hover:bg-[#f5eee9]"
+                    className={styles.textButton}
                   >
                     Invite to stage
                   </button>
                 )}
               </div>
             ))}
-            {!listeners.length && (
-              <p className="text-sm text-slate-500">No listeners yet.</p>
-            )}
+            {!listeners.length && <p className={styles.quiet}>No listeners yet.</p>}
           </div>
         </section>
         {isHost && requests.length > 0 && (
-          <section className="mt-6 rounded-[2rem] border border-[#eadfd7] bg-[#fffaf7] p-6 shadow-sm">
-            <h2 className="text-lg font-bold">Requests to speak</h2>
-            <div className="mt-4 space-y-3">
+          <section className={styles.panel}>
+            <div className={styles.panelHead}><h2>Requests to speak</h2></div>
+            <div className={styles.requests}>
               {requests.map((request) => (
-                <div
-                  key={request.id}
-                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4"
-                >
-                  <span className="text-sm font-semibold">
-                    Member {request.userId.slice(0, 6)}
-                  </span>
-                  <span className="flex gap-2">
+                <div key={request.id} className={styles.request}>
+                  <span>Member {request.userId.slice(0, 6)}</span>
+                  <span>
                     <button
                       onClick={() =>
                         void call(`/requests/${request.id}`, {
@@ -614,7 +530,7 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
                           body: JSON.stringify({ action: "approve" }),
                         }).catch((e) => setError(e.message))
                       }
-                      className="rounded-full bg-[#142d4e] px-3 py-2 text-xs font-semibold text-white"
+                      className="primary"
                     >
                       Approve
                     </button>
@@ -625,7 +541,7 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
                           body: JSON.stringify({ action: "reject" }),
                         }).catch((e) => setError(e.message))
                       }
-                      className="rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold"
+                      className="secondary"
                     >
                       Reject
                     </button>
@@ -635,79 +551,67 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
             </div>
           </section>
         )}
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-[#e8dfd8] bg-white/95 px-5 py-4 shadow-[0_-8px_30px_rgba(20,45,78,.08)] backdrop-blur">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
-            <div className="hidden text-sm text-slate-600 sm:block">
-              {current?.role === "listener"
-                ? "You are listening"
-                : "You are on stage"}
-            </div>
-            <div className="flex w-full justify-center gap-3 sm:w-auto">
-              {room.status === "ended" ? (
-                <span className="rounded-full bg-slate-100 px-5 py-3 text-sm font-semibold text-slate-600">Room ended</span>
-              ) : current?.role === "listener" ? (
-                <button
-                  onClick={() => {
-                    const request = requests.find(
-                      (item) =>
-                        item.userId === current.userId &&
-                        item.status === "pending",
-                    );
-                    if (request)
-                      void call(`/requests/${request.id}`, {
-                        method: "PATCH",
-                        body: JSON.stringify({ action: "cancel" }),
-                      }).catch((e) => setError(e.message));
-                    else
-                      void call("/requests", { method: "POST" }).catch((e) =>
-                        setError(e.message),
-                      );
-                  }}
-                  disabled={actionBusy}
-                  className="rounded-full bg-[#142d4e] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
-                >
-                  {requests.some(
+        <div className={styles.dock}>
+          <p>{current?.role === "listener" ? "You are listening" : "You are on stage"}</p>
+          <div className={styles.dockActions}>
+            {room.status === "ended" ? (
+              <span className={styles.badge}>Room ended</span>
+            ) : current?.role === "listener" ? (
+              <button
+                onClick={() => {
+                  const request = requests.find(
                     (item) =>
                       item.userId === current.userId &&
                       item.status === "pending",
-                  )
-                    ? "Cancel request"
-                    : "Request to speak"}
-                </button>
-              ) : (
-                <button
-                  onClick={() => void toggleMic()}
-                  disabled={actionBusy}
-                  className="grid size-12 place-items-center rounded-full bg-[#d77b5d] text-white disabled:opacity-50"
-                  aria-label={micOn ? "Mute microphone" : "Unmute microphone"}
-                  title={micOn ? "Mute microphone" : "Unmute microphone"}
-                >
-                  {micOn ? <Mic size={20} /> : <MicOff size={20} />}
-                </button>
-              )}
-              {isHost ? (
-                <button
-                  onClick={() => void endRoom()}
-                  disabled={actionBusy}
-                  className="rounded-full bg-rose-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
-                >
-                  End room
-                </button>
-              ) : (
-                <button
-                  onClick={() => void leave()}
-                  disabled={actionBusy}
-                  className="grid size-12 place-items-center rounded-full border border-rose-200 text-rose-600 disabled:opacity-50"
-                  aria-label="Leave room"
-                  title="Leave room"
-                >
-                  <PhoneOff size={19} />
-                </button>
-              )}
-            </div>
+                  );
+                  if (request)
+                    void call(`/requests/${request.id}`, {
+                      method: "PATCH",
+                      body: JSON.stringify({ action: "cancel" }),
+                    }).catch((e) => setError(e.message));
+                  else
+                    void call("/requests", { method: "POST" }).catch((e) =>
+                      setError(e.message),
+                    );
+                }}
+                disabled={actionBusy}
+                className="primary"
+              >
+                {requests.some(
+                  (item) =>
+                    item.userId === current.userId &&
+                    item.status === "pending",
+                )
+                  ? "Cancel request"
+                  : "Request to speak"}
+              </button>
+            ) : (
+              <button
+                onClick={() => void toggleMic()}
+                disabled={actionBusy}
+                className={styles.iconButton}
+                aria-label={micOn ? "Mute microphone" : "Unmute microphone"}
+                title={micOn ? "Mute microphone" : "Unmute microphone"}
+              >
+                {micOn ? <Mic size={20} /> : <MicOff size={20} />}
+              </button>
+            )}
+            {isHost ? (
+              <button onClick={() => void endRoom()} disabled={actionBusy} className={styles.danger}>End room</button>
+            ) : (
+              <button
+                onClick={() => void leave()}
+                disabled={actionBusy}
+                className={styles.leaveRoom}
+                aria-label="Leave room"
+                title="Leave room"
+              >
+                <PhoneOff size={19} />
+              </button>
+            )}
           </div>
         </div>
       </div>
-    </main>
+    </FeatureShell>
   );
 }

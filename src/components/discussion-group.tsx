@@ -10,6 +10,7 @@ import { Hash, Info, MessageCircle, Paperclip, Send, Users } from "lucide-react"
 import { realtimeClient } from "@/lib/realtime/client";
 import { ShareActions } from "./share-actions";
 import { FeatureShell } from "./atu/feature-shell";
+import styles from "./community.module.css";
 
 type Group = {
   id: string;
@@ -261,11 +262,11 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
     }
   }
 
-  if (loading) return <FeatureShell active="groups" eyebrow="Discussion groups" title="Community"><div className="glass p-10 text-center">Loading group…</div></FeatureShell>;
-  if (!group) return <FeatureShell active="groups" eyebrow="Discussion groups" title="Community"><div className="glass p-10 text-center">{error || "Group not found."}</div></FeatureShell>;
+  if (loading) return <FeatureShell active="groups"><div className="glass p-10 text-center">Loading group…</div></FeatureShell>;
+  if (!group) return <FeatureShell active="groups"><div className="glass p-10 text-center">{error || "Group not found."}</div></FeatureShell>;
   const active = membership?.status === "active";
   return (
-    <FeatureShell active="groups" eyebrow="Discussion groups" title="Community">
+    <FeatureShell active="groups">
       <div className="grid gap-4 xl:grid-cols-[220px_minmax(0,1fr)_240px]">
         <aside className="glass hidden h-fit p-4 xl:block">
           <div className="flex items-center justify-between"><h2 className="text-sm">Discussion Groups</h2><Link href="/groups" className="text-xs text-[var(--accent)]">View all</Link></div>
@@ -276,7 +277,7 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
           <div className="glass overflow-hidden">
             <header className="border-b border-[var(--line)] p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0"><div className="flex items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--tint)] text-xs font-bold">{group.category.slice(0, 3).toUpperCase()}</span><div className="min-w-0"><h2 className="truncate text-lg">{group.name}</h2><p className="text-xs">Community group · <span className="text-emerald-700">● Live</span></p></div></div></div>
+                <div className="min-w-0"><div className="flex items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--tint)] text-xs font-bold">{group.category.slice(0, 3).toUpperCase()}</span><div className="min-w-0"><h2 className={`${styles.readable} truncate text-lg`}>{group.name}</h2><p className="text-xs">Community group · <span className="text-emerald-700">● Live</span></p></div></div></div>
                 <div className="flex flex-wrap items-center gap-2"><ShareActions title={group.name} />{sealedQuery && <LiveMessages groupId={groupId} query={sealedQuery} onRows={applyLiveRows} />}</div>
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
@@ -366,7 +367,7 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
                 </article>
               ))}
               {!messages.length && (
-                <p className="py-16 text-center text-sm text-slate-500">
+                <p className="py-16 text-center text-sm text-[var(--muted)]">
                   Start the conversation.
                 </p>
               )}
@@ -410,7 +411,7 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
             <h2 className="text-xl font-bold">
               Join this group to see the conversation
             </h2>
-            <p className="mt-2 text-slate-600">
+            <p className="mt-2 text-[var(--muted)]">
               Members can share messages, images, reactions and group voice
               rooms.
             </p>

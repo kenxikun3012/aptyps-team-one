@@ -39,9 +39,9 @@ export function ShareActions({ title, code }: { title: string; code?: string }) 
     await copy(url, "link");
   }
   return <div className="flex flex-wrap items-center gap-2" aria-label="Share options">
-    <button type="button" onClick={() => void share()} className="inline-flex items-center gap-2 rounded-full border border-current/20 bg-white/10 px-4 py-2 text-xs font-semibold text-inherit hover:bg-white/20"><Share2 size={15} />Share</button>
-    <button type="button" onClick={() => void copy(window.location.href, "link")} className="inline-flex items-center gap-2 rounded-full border border-current/20 bg-white/10 px-4 py-2 text-xs font-semibold text-inherit hover:bg-white/20">{copied === "link" ? <Check size={15} /> : <Copy size={15} />} {copied === "link" ? "Copied" : "Copy link"}</button>
-    {code && <button type="button" onClick={() => void copy(code, "code")} className="inline-flex items-center gap-2 rounded-full border border-current/20 bg-white/10 px-4 py-2 text-xs font-semibold text-inherit hover:bg-white/20">{copied === "code" ? <Check size={15} /> : <Copy size={15} />} {copied === "code" ? "Code copied" : "Copy code"}</button>}
+    <button type="button" onClick={() => void share()} className="inline-flex items-center gap-2 rounded-full border border-[var(--edge)] bg-[var(--field)] px-4 py-2 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--tint)]"><Share2 size={15} />Share</button>
+    <button type="button" onClick={() => void copy(window.location.href, "link")} className="inline-flex items-center gap-2 rounded-full border border-[var(--edge)] bg-[var(--field)] px-4 py-2 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--tint)]">{copied === "link" ? <Check size={15} /> : <Copy size={15} />} {copied === "link" ? "Copied" : "Copy link"}</button>
+    {code && <button type="button" onClick={() => void copy(code, "code")} className="inline-flex items-center gap-2 rounded-full border border-[var(--edge)] bg-[var(--field)] px-4 py-2 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--tint)]">{copied === "code" ? <Check size={15} /> : <Copy size={15} />} {copied === "code" ? "Code copied" : "Copy code"}</button>}
     {error && <span role="status" className="text-xs text-rose-600">{error}</span>}
   </div>;
 }

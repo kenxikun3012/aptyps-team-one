@@ -36,10 +36,6 @@ export default function Dashboard({ initial = "home", member }: Props) {
   const [communityTab, setCommunityTab] = useState<CommunityTab>("posts");
   const [query, setQuery] = useState("");
   const [finished, setFinished] = useState(false);
-  const [anonymous, setAnonymous] = useState(false);
-  const [reply, setReply] = useState("");
-  const [saved, setSaved] = useState(false);
-  const [projects, setProjects] = useState<string[]>([]);
   const [error, setError] = useState(false);
   const [today, setToday] = useState<string | null>(null);
   const [academyFocusCourseId, setAcademyFocusCourseId] = useState<string | undefined>();
@@ -61,7 +57,6 @@ export default function Dashboard({ initial = "home", member }: Props) {
     return () => window.clearTimeout(timer);
   }, [t]);
 
-  function visit(id: Screen) {
   const visit = useCallback((id: Screen) => {
     setViewedProfile(null);
     setScreen(id);

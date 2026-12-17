@@ -4,8 +4,11 @@ import AgoraRTC, { type IAgoraRTCClient, type IAgoraRTCRemoteUser, type IMicroph
 
 export type AgoraVoiceCallbacks = {
   onRemoteUser?: (user: IAgoraRTCRemoteUser) => void;
+  onRemoteUserUnpublished?: (user: IAgoraRTCRemoteUser) => void;
   onRemoteUserLeft?: (user: IAgoraRTCRemoteUser) => void;
   onState?: (state: string) => void;
+  onTokenWillExpire?: () => void;
+  onTokenDidExpire?: () => void;
   onError?: (error: unknown) => void;
 };
 
@@ -13,6 +16,8 @@ export class AgoraVoiceClient {
   private readonly client: IAgoraRTCClient;
   private localTrack: IMicrophoneAudioTrack | null = null;
   private callbacks: AgoraVoiceCallbacks;
+  private readonly remoteUsers = new Set<string | number>();
+  private microphonePublished = false;
 
   constructor(callbacks: AgoraVoiceCallbacks = {}) {
     this.callbacks = callbacks;
@@ -22,16 +27,27 @@ export class AgoraVoiceClient {
       try {
         await this.client.subscribe(user, mediaType);
         user.audioTrack?.play();
-        this.callbacks.onRemoteUser?.(user);
+        if (!this.remoteUsers.has(user.uid)) {
+          this.remoteUsers.add(user.uid);
+          this.callbacks.onRemoteUser?.(user);
+        }
       } catch (error) {
         this.callbacks.onError?.(error);
       }
     });
-    this.client.on("user-unpublished", (user) => this.callbacks.onRemoteUser?.(user));
-    this.client.on("user-left", (user) => this.callbacks.onRemoteUserLeft?.(user));
+    this.client.on("user-unpublished", (user) => {
+      this.remoteUsers.delete(user.uid);
+      this.callbacks.onRemoteUserUnpublished?.(user);
+    });
+    this.client.on("user-left", (user) => {
+      this.remoteUsers.delete(user.uid);
+      this.callbacks.onRemoteUserLeft?.(user);
+    });
     this.client.on("connection-state-change", (cur) => {
       this.callbacks.onState?.(cur);
     });
+    this.client.on("token-privilege-will-expire", () => this.callbacks.onTokenWillExpire?.());
+    this.client.on("token-privilege-did-expire", () => this.callbacks.onTokenDidExpire?.());
   }
 
   async join(appId: string, channel: string, token: string, uid: number, role: "host" | "audience") {
@@ -41,13 +57,17 @@ export class AgoraVoiceClient {
 
   async publishMicrophone() {
     if (!this.localTrack) this.localTrack = await AgoraRTC.createMicrophoneAudioTrack();
-    await this.client.publish([this.localTrack]);
+    if (!this.microphonePublished) {
+      await this.client.publish([this.localTrack]);
+      this.microphonePublished = true;
+    }
     this.localTrack.setEnabled(true);
   }
 
   async unpublishMicrophone() {
     if (!this.localTrack) return;
-    await this.client.unpublish([this.localTrack]);
+    if (this.microphonePublished) await this.client.unpublish([this.localTrack]);
+    this.microphonePublished = false;
     this.localTrack.setEnabled(false);
   }
 
@@ -73,6 +93,8 @@ export class AgoraVoiceClient {
     this.localTrack?.stop();
     this.localTrack?.close();
     this.localTrack = null;
+    this.microphonePublished = false;
+    this.remoteUsers.clear();
     this.client.removeAllListeners();
     await this.client.leave();
   }

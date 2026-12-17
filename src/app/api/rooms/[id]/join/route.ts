@@ -28,7 +28,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const [participant] = await getDb().insert(roomParticipants).values({
     roomId: id,
     userId: auth.user.id,
-    agoraUid: uidForUser(auth.user.id),
+    agoraUid: uidForUser(auth.user.id, id),
     role: "listener",
   }).returning();
   return NextResponse.json({ participant }, { status: 201 });

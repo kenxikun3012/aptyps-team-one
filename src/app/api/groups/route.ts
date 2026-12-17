@@ -34,11 +34,14 @@ export async function POST(request: Request) {
   const db = getDb();
   const baseSlug = slugifyGroupName(parsed.data.name);
   const slug = `${baseSlug}-${crypto.randomUUID().slice(0, 6)}`;
-  const [group] = await db.insert(discussionGroups).values({
-    ...parsed.data,
-    slug,
-    ownerId: auth.user.id,
-  }).returning();
-  await db.insert(discussionGroupMembers).values({ groupId: group.id, userId: auth.user.id, role: "owner", status: "active", joinedAt: new Date() });
+  const group = await db.transaction(async (tx) => {
+    const [created] = await tx.insert(discussionGroups).values({
+      ...parsed.data,
+      slug,
+      ownerId: auth.user.id,
+    }).returning();
+    await tx.insert(discussionGroupMembers).values({ groupId: created.id, userId: auth.user.id, role: "owner", status: "active", joinedAt: new Date() });
+    return created;
+  });
   return NextResponse.json({ group }, { status: 201 });
 }

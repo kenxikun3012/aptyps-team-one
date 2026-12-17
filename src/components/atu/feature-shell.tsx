@@ -2,8 +2,8 @@
 
 import { ReactNode, useState } from "react";
 import Link from "next/link";
-import { Bell, House, MessageCircle, PanelLeftClose, PanelLeftOpen, Search, UserRound } from "lucide-react";
-import { Brand, Language, ThemeToggle } from "./shared";
+import { Bell, PanelLeftClose, PanelLeftOpen, Search, UserRound } from "lucide-react";
+import { Brand, Language, ThemeToggle, icons } from "./shared";
 
 type FeatureShellProps = {
   active: "groups" | "rooms";
@@ -15,13 +15,20 @@ type FeatureShellProps = {
 export function FeatureShell({ active, eyebrow, title, children }: FeatureShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   return (
-    <div className={`atu learner${sidebarOpen ? "" : " rail-collapsed"}`}>
+    <div className={`atu learner feature-${active}${sidebarOpen ? "" : " rail-collapsed"}`}>
       <aside className="rail" aria-label="Main navigation">
         <Brand />
         <nav>
-          <Link href="/dashboard"><House size={21} /><span className="label">Home</span></Link>
-          <Link href="/groups" aria-current={active === "groups" ? "page" : undefined}><MessageCircle size={21} /><span className="label">Community</span></Link>
-          <Link href="/rooms" aria-current={active === "rooms" ? "page" : undefined}><Search size={21} /><span className="label">Voice rooms</span></Link>
+          {([
+            ["home", "Home", "/dashboard"],
+            ["community", "Community", "/groups"],
+            ["academy", "Academy", "/dashboard"],
+            ["opportunities", "Opportunities", "/dashboard"],
+            ["portfolio", "My portfolio", "/dashboard"],
+          ] as const).map(([id, label, href]) => {
+            const Icon = icons[id];
+            return <Link key={id} href={href} aria-current={id === "community" ? "page" : undefined}><Icon size={21} /><span className="label">{label}</span></Link>;
+          })}
         </nav>
         <Link className="leave" href="/dashboard">← <span className="label">Back to dashboard</span></Link>
       </aside>

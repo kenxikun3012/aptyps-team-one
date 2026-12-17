@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -36,10 +36,24 @@ export default function Dashboard({ initial = "home", member }: Props) {
   const [saved, setSaved] = useState(false);
   const [projects, setProjects] = useState<string[]>([]);
   const [error, setError] = useState(false);
+  const [today, setToday] = useState<string | null>(null);
   const content = useRef<HTMLElement>(null);
   // Another member's name from the feed; null means the Profile screen shows your own.
   const [viewedProfile, setViewedProfile] = useState<string | null>(null);
   const current = screen === "lesson" ? "academy" : viewedProfile ? "community" : screen;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const locale = document.documentElement.lang === "my" ? "my-MM" : "en-US";
+      setToday(new Intl.DateTimeFormat(locale, {
+        day: "numeric",
+        month: "long",
+        timeZone: "Asia/Yangon",
+        year: "numeric",
+      }).format(new Date()));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [t]);
 
   function visit(id: Screen) {
     setViewedProfile(null);
@@ -133,7 +147,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
             <div className="title-line">
               {screen !== "home" && <button className="back" onClick={() => visit(viewedProfile ? "community" : "home")} aria-label={viewedProfile ? t.backToCommunity : t.back}><ArrowLeft /></button>}
               <h1>{screen === "home" ? t.greeting(name) : t[screen]}</h1>
-              <small>{t.demo}</small>
+              <small>{today && t.demoDate(today)}</small>
             </div>
           )}
           {screen === "home" ? (

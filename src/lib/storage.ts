@@ -1,6 +1,6 @@
 import { S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 
 const bucket = "uploads";
 
@@ -18,6 +18,14 @@ export async function createUploadUrl(key: string, contentType: string) {
   return getSignedUrl(
     storageClient,
     new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: contentType }),
+    { expiresIn: 900 },
+  );
+}
+
+export async function createDownloadUrl(key: string) {
+  return getSignedUrl(
+    storageClient,
+    new GetObjectCommand({ Bucket: bucket, Key: key }),
     { expiresIn: 900 },
   );
 }

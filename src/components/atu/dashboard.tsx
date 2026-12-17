@@ -9,6 +9,7 @@ import {
   PanelLeftOpen, PlayCircle, Search, UserRound,
 } from "lucide-react";
 import { sections, type Screen } from "./copy";
+import CommunityFeed, { type OpenProfile } from "./community-feed";
 import { Brand, CourseCover, Language, StudyPhoto, ThemeToggle, Progress, icons, useLanguage } from "./shared";
 
 type Props = {
@@ -34,18 +35,24 @@ export default function Dashboard({ initial = "home", member }: Props) {
   const [finished, setFinished] = useState(false);
   const [saved, setSaved] = useState(false);
   const [projects, setProjects] = useState<string[]>([]);
-  const [anonymous, setAnonymous] = useState(false);
-  const [reply, setReply] = useState("");
   const [error, setError] = useState(false);
   const content = useRef<HTMLElement>(null);
-  const current = screen === "lesson" ? "academy" : screen;
+  // Another member's name from the feed; null means the Profile screen shows your own.
+  const [viewedProfile, setViewedProfile] = useState<string | null>(null);
+  const current = screen === "lesson" ? "academy" : viewedProfile ? "community" : screen;
 
   function visit(id: Screen) {
+    setViewedProfile(null);
     setScreen(id);
     setQuery("");
     content.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   }
+
+  const openProfile: OpenProfile = author => {
+    visit("profile");
+    if (!author.isMine) setViewedProfile(author.name);
+  };
 
   const shortcuts = [
     { id: "lesson", label: finished ? t.done : t.resume, Icon: finished ? Check : PlayCircle },
@@ -124,7 +131,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
         <main ref={content} tabIndex={-1}>
           {screen !== "community" && (
             <div className="title-line">
-              {screen !== "home" && <button className="back" onClick={() => visit("home")} aria-label={t.back}><ArrowLeft /></button>}
+              {screen !== "home" && <button className="back" onClick={() => visit(viewedProfile ? "community" : "home")} aria-label={viewedProfile ? t.backToCommunity : t.back}><ArrowLeft /></button>}
               <h1>{screen === "home" ? t.greeting(name) : t[screen]}</h1>
               <small>{t.demo}</small>
             </div>
@@ -212,23 +219,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
                 ))}
               </div>
               <div className="glass detail community-panel" id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${communityTab}`}>
-                {communityTab === "posts" && (
-                  <>
-                    <strong><UserRound size={18} />{t.author}</strong>
-                    <h2>{t.chat}</h2>
-                    <p>{t.advice}</p>
-                    <form onSubmit={e => {
-                      e.preventDefault();
-                      setReply(String(new FormData(e.currentTarget).get("reply")).trim());
-                    }}>
-                      <label><input type="checkbox" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} />{t.anonymous}</label>
-                      <strong aria-live="polite"><UserRound size={18} />{anonymous ? t.author : name}</strong>
-                      <textarea required name="reply" placeholder={t.message} aria-label={t.message} />
-                      <button className="primary">{t.post}</button>
-                    </form>
-                    {reply && <p role="status"><b>{anonymous ? t.author : name}</b> · {reply}</p>}
-                  </>
-                )}
+                {communityTab === "posts" && <CommunityFeed signedIn={!!member} name={name} onOpenProfile={openProfile} />}
                 {communityTab === "groups" && (
                   <ul className="community-rooms">
                     {t.communityRooms.map(room => <li key={room}><MessagesSquare size={18} />{room}</li>)}
@@ -272,7 +263,15 @@ export default function Dashboard({ initial = "home", member }: Props) {
             </section>
           )}
           {screen === "notifications" && <p className="status">{t.noUpdates}</p>}
-          {screen === "profile" && (
+          {screen === "profile" && viewedProfile && (
+            <section className="glass detail member-profile">
+              <span className="profile-avatar" aria-hidden="true"><UserRound size={30} /></span>
+              <h2>{viewedProfile}</h2>
+              <p>{t.memberProfileDemo}</p>
+              <button className="secondary" onClick={() => visit("community")}><ArrowLeft size={17} />{t.backToCommunity}</button>
+            </section>
+          )}
+          {screen === "profile" && !viewedProfile && (
             <section className="glass detail">
               <h2>{name}</h2>
               <button className="primary" onClick={() => visit("portfolio")}>{t.edit}</button>

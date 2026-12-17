@@ -486,6 +486,130 @@
 .community-rooms li { padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--ink); }
 .community-rooms li:last-child { border-bottom: none; }
 .voice-empty { display: grid; justify-items: start; gap: 10px; padding-block: 6px; }
+/* Community feed: one glass panel; posts are rows divided by hairlines, never cards inside the card. */
+.community-feed { justify-self: stretch; display: grid; gap: 18px; min-width: 0; }
+.community-feed form { border-top: none; padding-top: 0; gap: 14px; }
+.community-feed li { display: block; padding: 0; }
+.community-feed :is(b, .feed-as) { color: var(--ink); font-weight: 650; }
+.community-feed small { font-size: 13px; }
+.community-feed .feed-body { color: var(--ink); white-space: pre-wrap; max-width: 70ch; }
+.feed-composer, .feed-signin { padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.feed-composer textarea { resize: vertical; }
+.feed-options, .feed-submit, .feed-toolbar, .feed-actions, .feed-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; width: 100%; }
+.feed-options { gap: 12px 24px; }
+.feed-submit .feed-count { margin-left: auto; }
+.feed-submit .primary { margin-left: auto; min-height: 46px; padding-inline: 22px; }
+.feed-submit .feed-count + .primary { margin-left: 0; }
+.feed-submit .primary:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+.community-feed .feed-as { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; padding: 0; }
+.community-feed .feed-sort { font-size: 14px; font-weight: 600; color: var(--muted); }
+.atu .community-feed select {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+.atu .community-feed select option { background: var(--panel); color: var(--ink); }
+.community-feed .feed-switch { font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; padding: 0; }
+.atu .community-feed .feed-switch input[type=checkbox] {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  background: var(--field);
+  cursor: pointer;
+  transition: background-color .18s, border-color .18s;
+}
+.community-feed .feed-switch input::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: translate .22s cubic-bezier(.2,.8,.2,1), background-color .18s;
+}
+.atu .community-feed .feed-switch input[type=checkbox]:checked { background: var(--action); border-color: var(--action); }
+.community-feed .feed-switch input:checked::before { translate: 16px 0; background: var(--on-action); }
+.feed-toolbar { gap: 10px; }
+.feed-search { position: relative; flex: 1 1 260px; min-width: 0; display: flex; align-items: center; color: var(--muted); }
+.feed-search svg { position: absolute; left: 14px; pointer-events: none; }
+.atu .community-feed .feed-search input[type=search] { padding-left: 42px; min-height: 46px; }
+.feed-refresh.secondary { min-height: 46px; padding: 10px 18px; }
+.feed-state { display: grid; justify-items: start; gap: 12px; padding-block: 18px; }
+.community-feed .feed-list { display: grid; transition: opacity .2s; }
+.feed-list[aria-busy="true"] { opacity: .6; }
+.feed-list > li { padding-block: 20px; border-top: 1px solid var(--line); }
+.feed-post { display: grid; gap: 10px; min-width: 0; }
+.feed-meta { flex-wrap: nowrap; gap: 12px; }
+.feed-meta > div { display: grid; min-width: 0; line-height: 1.4; }
+.feed-meta > div small { line-height: 1.5; }
+.feed-avatar { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: var(--tint); color: var(--accent); }
+.atu .community-feed button.feed-avatar { min-height: 0; padding: 0; border: 0; cursor: pointer; transition: box-shadow .2s, transform .2s; }
+.atu .community-feed button.feed-avatar:hover { box-shadow: 0 0 0 3px var(--tint); transform: none; }
+.atu .community-feed .feed-author {
+  justify-self: start;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: color .2s, text-decoration-color .2s;
+}
+.atu .community-feed .feed-author:hover { color: var(--accent); text-decoration-color: currentColor; transform: none; }
+.member-profile .profile-avatar { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--tint); color: var(--accent); }
+.community-feed .feed-icon { margin-left: auto; justify-content: center; width: 44px; border-radius: 50%; color: var(--muted); }
+.community-feed .feed-icon:hover { background: var(--tint); color: var(--alert); }
+.feed-actions { gap: 4px 6px; margin-left: -10px; }
+.feed-actions > button, .feed-tally { gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.feed-tally { display: inline-flex; align-items: center; min-height: 44px; }
+.feed-actions > button:hover { background: var(--tint); color: var(--ink); }
+.feed-like[aria-pressed="true"], .feed-like[aria-pressed="true"]:hover { color: var(--accent); }
+.feed-actions > button[aria-expanded="true"] { color: var(--ink); }
+.feed-signin-link { margin-left: 6px; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: underline; }
+.community-feed .feed-error { font-size: 14px; }
+/* One tinted well per thread; each reply is a divided row with its own avatar. */
+.feed-comments {
+  display: grid;
+  gap: 12px;
+  margin-left: 50px;
+  padding: 6px 16px 16px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--tint) 45%, transparent);
+}
+.feed-comments[hidden] { display: none; }
+.feed-comments > :is(p, small) { padding-top: 10px; }
+.community-feed .feed-comments ul { display: grid; gap: 0; }
+.community-feed .feed-comments li { display: grid; gap: 4px; padding: 12px 0; }
+.community-feed .feed-comments li + li { border-top: 1px solid var(--line); }
+.feed-comments .feed-meta { gap: 10px; }
+.feed-comments .feed-avatar { width: 28px; height: 28px; background: var(--field); }
+.feed-comments .feed-meta > div { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 8px; }
+.feed-comments b, .atu .community-feed .feed-comments .feed-author { font-size: 14px; font-weight: 680; color: var(--ink); }
+.feed-comments time { font-size: 12.5px; color: var(--muted); }
+.feed-comments li > .feed-body { padding-left: 38px; color: var(--ink); }
+.feed-comments .feed-icon { width: 44px; min-height: 44px; }
+.feed-comments .feed-reply { padding-top: 12px; border-top: 1px solid var(--line); }
+.atu .community-feed .feed-reply textarea { min-height: 64px; }
+.feed-more { justify-self: center; }
+.feed-more:disabled { opacity: .6; cursor: wait; }
 .note { font-size: 13px; margin-top: 24px; }
 
 .auth-page main {
@@ -615,6 +739,7 @@
   .search { width: 36%; }
   .workspace header { gap: 10px; }
   .workspace main { padding-bottom: 132px; }
+  .feed-comments { margin-left: 24px; padding-inline: 14px; }
 }
 
 @media (max-width: 740px) {
@@ -668,6 +793,15 @@
   .shortcuts { grid-template-columns: 1fr; margin-block: 18px 24px; gap: 9px; }
   .shortcuts button { padding: 16px; gap: 15px; }
   .community-tabs button { flex-direction: column; gap: 4px; padding: 8px 6px; font-size: 12px; }
+  .feed-search { flex-basis: 100%; }
+  .feed-sort { flex: 1; }
+  .feed-sort select { flex: 1; min-width: 0; }
+  .feed-refresh.secondary { width: 46px; padding: 0; }
+  .feed-refresh span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .feed-options { flex-direction: column; align-items: flex-start; }
+  .feed-submit .primary { width: 100%; }
+  .feed-comments { margin-left: 0; padding-inline: 12px; }
+  .feed-comments li > .feed-body { padding-left: 0; }
   .course-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 18px; padding: 18px; }
   .course-cover { width: 100%; min-height: 0; aspect-ratio: 2.2; }
   .rail nav button { font-size: clamp(10px,2.7vw,12px); letter-spacing: -.02em; }
@@ -712,5 +846,7 @@
   .atu .secondary { background: var(--panel); }
 }
 @media (forced-colors: active) {
+  .atu .community-feed .feed-switch input[type=checkbox] { appearance: auto; width: 18px; height: 18px; }
+  .community-feed .feed-switch input::before { display: none; }
   .welcome h1 em { color: CanvasText; }
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createUploadUrl } from "@/lib/storage";
+import { createDownloadUrl, createUploadUrl } from "@/lib/storage";
 import { groupError, groupIdSchema, requireGroupMember } from "@/lib/discussion-groups";
 
 const input = z.object({ fileName: z.string().min(1).max(120), contentType: z.enum(["image/jpeg", "image/png", "image/webp", "image/gif"]), size: z.number().int().positive().max(10 * 1024 * 1024) });
@@ -15,5 +15,5 @@ export async function POST(request: Request, { params }: { params: Promise<{ gro
   const extension = parsed.data.contentType.split("/")[1];
   const key = `discussion-groups/${groupId}/${access.user.id}/${crypto.randomUUID()}.${extension}`;
   const uploadUrl = await createUploadUrl(key, parsed.data.contentType);
-  return NextResponse.json({ key, uploadUrl, expiresIn: 900 });
+  return NextResponse.json({ key, uploadUrl, downloadUrl: await createDownloadUrl(key), expiresIn: 900 });
 }

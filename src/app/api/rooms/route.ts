@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { roomParticipants, voiceRooms } from "@/db/schema";
@@ -14,6 +14,10 @@ const createRoomSchema = z.object({
 });
 
 export async function GET() {
+  const user = await requireAuthenticatedUser();
+  const visibility = "response" in user
+    ? eq(voiceRooms.isPrivate, false)
+    : or(eq(voiceRooms.isPrivate, false), eq(voiceRooms.hostId, user.user.id));
   const rooms = await getDb().select({
     id: voiceRooms.id,
     name: voiceRooms.name,
@@ -24,7 +28,7 @@ export async function GET() {
     isPrivate: voiceRooms.isPrivate,
     maxParticipants: voiceRooms.maxParticipants,
     createdAt: voiceRooms.createdAt,
-  }).from(voiceRooms).where(eq(voiceRooms.status, "live")).orderBy(desc(voiceRooms.createdAt));
+  }).from(voiceRooms).where(and(eq(voiceRooms.status, "live"), visibility)).orderBy(desc(voiceRooms.createdAt));
 
   const counts = await Promise.all(rooms.map(async (room) => {
     const participants = await getDb().select({ role: roomParticipants.role })
@@ -48,23 +52,25 @@ export async function POST(request: Request) {
   const roomId = crypto.randomUUID();
   const agoraChannel = `heridea-${roomId.replaceAll("-", "").slice(0, 32)}`;
   const db = getDb();
-  const [room] = await db.insert(voiceRooms).values({
-    id: roomId,
-    name: parsed.data.name,
-    description: parsed.data.description,
-    hostId: auth.user.id,
-    agoraChannel,
-    category: parsed.data.category,
-    isPrivate: parsed.data.isPrivate,
-    maxParticipants: parsed.data.maxParticipants,
-  }).returning();
-
-  await db.insert(roomParticipants).values({
-    roomId,
-    userId: auth.user.id,
-    agoraUid: uidForUser(auth.user.id),
-    role: "host",
-    isMuted: true,
+  const room = await db.transaction(async (tx) => {
+    const [created] = await tx.insert(voiceRooms).values({
+      id: roomId,
+      name: parsed.data.name,
+      description: parsed.data.description,
+      hostId: auth.user.id,
+      agoraChannel,
+      category: parsed.data.category,
+      isPrivate: parsed.data.isPrivate,
+      maxParticipants: parsed.data.maxParticipants,
+    }).returning();
+    await tx.insert(roomParticipants).values({
+      roomId,
+      userId: auth.user.id,
+      agoraUid: uidForUser(auth.user.id, roomId),
+      role: "host",
+      isMuted: true,
+    });
+    return created;
   });
   return NextResponse.json({ room }, { status: 201 });
 }

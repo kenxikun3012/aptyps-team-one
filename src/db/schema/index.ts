@@ -1,10 +1,12 @@
 import { boolean, integer, index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { communityRooms } from "@/lib/community";
 
 export const userRole = pgEnum("user_role", ["learner", "instructor", "admin"]);
 export const profileVisibility = pgEnum("profile_visibility", ["public", "members_only", "private"]);
 export const voiceRoomStatus = pgEnum("voice_room_status", ["live", "ended"]);
 export const roomParticipantRole = pgEnum("room_participant_role", ["host", "speaker", "listener"]);
 export const speakerRequestStatus = pgEnum("speaker_request_status", ["pending", "approved", "rejected", "cancelled"]);
+export const communityRoom = pgEnum("community_room", communityRooms);
 export const discussionGroupVisibility = pgEnum("discussion_group_visibility", ["public", "private"]);
 export const discussionGroupJoinPolicy = pgEnum("discussion_group_join_policy", ["open", "approval", "invite_only"]);
 export const discussionMemberRole = pgEnum("discussion_member_role", ["owner", "admin", "member"]);
@@ -169,4 +171,40 @@ export const speakerRequests = pgTable("speaker_requests", {
 }, (table) => [
   uniqueIndex("speaker_requests_room_user_status_idx").on(table.roomId, table.userId, table.status),
   index("speaker_requests_room_status_idx").on(table.roomId, table.status, table.createdAt),
+]);
+
+export const communityPosts = pgTable("community_posts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  authorId: uuid("author_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  authorName: text("author_name").notNull(),
+  isAnonymous: boolean("is_anonymous").default(false).notNull(),
+  room: communityRoom("room").notNull(),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+}, (table) => [
+  index("community_posts_feed_idx").on(table.deletedAt, table.createdAt),
+  index("community_posts_room_idx").on(table.room),
+]);
+
+export const postLikes = pgTable("post_likes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  postId: uuid("post_id").references(() => communityPosts.id, { onDelete: "cascade" }).notNull(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("post_likes_post_user_idx").on(table.postId, table.userId),
+]);
+
+export const postComments = pgTable("post_comments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  postId: uuid("post_id").references(() => communityPosts.id, { onDelete: "cascade" }).notNull(),
+  authorId: uuid("author_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  authorName: text("author_name").notNull(),
+  isAnonymous: boolean("is_anonymous").default(false).notNull(),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+}, (table) => [
+  index("post_comments_post_created_idx").on(table.postId, table.createdAt),
 ]);

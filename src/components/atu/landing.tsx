@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, BookOpen, Menu, X, Play } from "lucide-react";
-import { Brand, Language, icons, Progress, useLanguage } from "./shared";
+import { ArrowRight, ArrowUpRight, GraduationCap, LayoutDashboard, Menu, Play, X } from "lucide-react";
+import { Brand, CourseCover, Language, StudyPhoto, ThemeToggle, icons, useLanguage } from "./shared";
 
-const topics = ["community", "academy", "opportunities"] as const;
+const topics = ["academy", "community", "opportunities"] as const;
 
 export default function Landing() {
   const t = useLanguage();
@@ -33,11 +33,14 @@ export default function Landing() {
         <div className="wrap">
           <Brand />
           <nav ref={navigation} id="topics" className={open ? "expanded" : ""} aria-label={t.menu}>
+            <Link href="/" aria-current="page" onClick={() => setOpen(false)}>{t.home}</Link>
             {topics.map(id => <Link key={id} href={`/?preview=${id}`}>{t[id]}</Link>)}
             <Link className="mobile-only" href="/auth/sign-in">{t.signIn}</Link>
+            <Link className="menu-signup" href="/auth/sign-up">{t.start}</Link>
           </nav>
           <div className="nav-actions">
             <Language />
+            <ThemeToggle />
             <Link className="login" href="/auth/sign-in">{t.signIn}</Link>
             <Link className="primary" href="/auth/sign-up">{t.start}</Link>
             <button ref={menuButton} className="mobile-only" aria-controls="topics" aria-label={t.menu} aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -47,47 +50,55 @@ export default function Landing() {
         </div>
       </header>
       <main>
-        <div className="wrap welcome">
-          <section>
-            <h1>{t.headline}<br /><em>{t.emphasis}</em></h1>
-            <p>{t.intro}</p>
-            <div className="actions">
-              <Link className="primary" href="/auth/sign-up">{t.join}<ArrowRight size={19} /></Link>
-              <Link className="secondary" href="/?preview=home">{t.preview}</Link>
+        <div className="landscape">
+          <section className="wrap welcome">
+            <div className="invitation">
+              <div className="eyebrow"><GraduationCap size={21} />{t.eyebrow}</div>
+              <h1>{t.headline}<br /><em>{t.emphasis}</em></h1>
+              <p>{t.intro}</p>
+              <div className="actions">
+                <Link className="primary" href="/auth/sign-up">{t.join}<ArrowRight size={18} /></Link>
+                <Link className="secondary" href="/?preview=home"><LayoutDashboard size={18} />{t.preview}</Link>
+              </div>
+            </div>
+            <div className="study-frame">
+              <StudyPhoto />
+              <Link className="lesson-preview glass" href="/?preview=lesson">
+                <CourseCover />
+                <div className="preview-copy">
+                  <span>{t.lessonPreview}</span>
+                  <h2>{t.course}</h2>
+                </div>
+                <span className="play"><Play size={18} fill="currentColor" /></span>
+              </Link>
             </div>
           </section>
-          <aside className="deck">
-            <Link href="/?preview=lesson" className="course-paper">
-              <div className="cover">
-                <BookOpen strokeWidth={1.35} size={68} />
-              </div>
-              <div className="paper-body">
-                <h2>{t.course}</h2>
-                <Progress />
-                <div className="paper-foot">
-                  <span><Play size={16} />{t.lessonPreview}</span>
-                  <small>{t.sample}</small>
-                </div>
-              </div>
-            </Link>
-          </aside>
-        </div>
-        <section className="discover">
-          <div className="wrap">
-            <h2>{t.explore}</h2>
-            <div className="paths">
-              {topics.map(id => {
-                const Icon = icons[id];
-                return (
-                  <Link key={id} href={`/?preview=${id}`} className={id}>
-                    <h3><Icon />{t[id]}<ArrowUpRight size={19} /></h3>
+          <section className="wrap paths" aria-label={t.explore}>
+            {topics.map(id => {
+              const Icon = icons[id];
+              return (
+                <Link key={id} href={`/?preview=${id}`} className={id}
+                  onPointerMove={event => {
+                    if (event.pointerType !== "mouse") return;
+                    const card = event.currentTarget;
+                    const { left, top } = card.getBoundingClientRect();
+                    card.style.setProperty("--shine-x", `${event.clientX - left}px`);
+                    card.style.setProperty("--shine-y", `${event.clientY - top}px`);
+                  }}
+                >
+                  <div className="glass path-card">
+                    <div className="path-icons">
+                      <span className="app-icon"><Icon size={28} strokeWidth={1.9} /></span>
+                      <span className="open-path"><ArrowUpRight size={19} /></span>
+                    </div>
+                    <h2>{t[id]}</h2>
                     <p>{t.topics[id]}</p>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+                  </div>
+                </Link>
+              );
+            })}
+          </section>
+        </div>
       </main>
       <footer className="wrap"><Brand /><Link href="/auth/sign-in">{t.signIn}<ArrowRight size={17} /></Link></footer>
     </div>

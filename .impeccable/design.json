@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T09:53:25.218Z",
+  "title": "Design System: Atu Hlun",
+  "extensions": {
+    "colorMeta": {
+      "plum": {
+        "role": "primary",
+        "displayName": "Plum",
+        "canonical": "#583d72",
+        "tonalRamp": [
+          "oklch(15% 0.041 306)",
+          "oklch(26% 0.068 306)",
+          "oklch(38% 0.081 306)",
+          "oklch(49% 0.090 306)",
+          "oklch(61% 0.090 306)",
+          "oklch(72% 0.076 306)",
+          "oklch(84% 0.058 306)",
+          "oklch(95% 0.027 306)"
+        ]
+      },
+      "lavender": {
+        "role": "primary",
+        "displayName": "Lavender",
+        "canonical": "#e9dff5",
+        "tonalRamp": [
+          "oklch(15% 0.015 304)",
+          "oklch(26% 0.025 304)",
+          "oklch(38% 0.030 304)",
+          "oklch(49% 0.033 304)",
+          "oklch(61% 0.033 304)",
+          "oklch(72% 0.028 304)",
+          "oklch(84% 0.021 304)",
+          "oklch(95% 0.010 304)"
+        ]
+      },
+      "coffee": {
+        "role": "secondary",
+        "displayName": "Coffee",
+        "canonical": "#814833",
+        "tonalRamp": [
+          "oklch(15% 0.036 40)",
+          "oklch(26% 0.060 40)",
+          "oklch(38% 0.072 40)",
+          "oklch(49% 0.080 40)",
+          "oklch(61% 0.080 40)",
+          "oklch(72% 0.068 40)",
+          "oklch(84% 0.052 40)",
+          "oklch(95% 0.024 40)"
+        ]
+      },
+      "peach": {
+        "role": "secondary",
+        "displayName": "Peach",
+        "canonical": "#f1dfd0",
+        "tonalRamp": [
+          "oklch(15% 0.013 62)",
+          "oklch(26% 0.022 62)",
+          "oklch(38% 0.027 62)",
+          "oklch(49% 0.030 62)",
+          "oklch(61% 0.030 62)",
+          "oklch(72% 0.025 62)",
+          "oklch(84% 0.019 62)",
+          "oklch(95% 0.009 62)"
+        ]
+      },
+      "green": {
+        "role": "secondary",
+        "displayName": "Green",
+        "canonical": "#406348",
+        "tonalRamp": [
+          "oklch(15% 0.027 150)",
+          "oklch(26% 0.045 150)",
+          "oklch(38% 0.054 150)",
+          "oklch(49% 0.060 150)",
+          "oklch(61% 0.060 150)",
+          "oklch(72% 0.051 150)",
+          "oklch(84% 0.039 150)",
+          "oklch(95% 0.018 150)"
+        ]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Cream",
+        "canonical": "#faf7f2",
+        "tonalRamp": [
+          "oklch(15% 0.004 77)",
+          "oklch(26% 0.007 77)",
+          "oklch(38% 0.008 77)",
+          "oklch(49% 0.009 77)",
+          "oklch(61% 0.009 77)",
+          "oklch(72% 0.008 77)",
+          "oklch(84% 0.006 77)",
+          "oklch(95% 0.003 77)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 0)",
+          "oklch(26% 0.000 0)",
+          "oklch(38% 0.000 0)",
+          "oklch(49% 0.000 0)",
+          "oklch(61% 0.000 0)",
+          "oklch(72% 0.000 0)",
+          "oklch(84% 0.000 0)",
+          "oklch(95% 0.000 0)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#292631",
+        "tonalRamp": [
+          "oklch(15% 0.009 295)",
+          "oklch(26% 0.015 295)",
+          "oklch(38% 0.018 295)",
+          "oklch(49% 0.020 295)",
+          "oklch(61% 0.020 295)",
+          "oklch(72% 0.017 295)",
+          "oklch(84% 0.013 295)",
+          "oklch(95% 0.006 295)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#686472",
+        "tonalRamp": [
+          "oklch(15% 0.010 300)",
+          "oklch(26% 0.017 300)",
+          "oklch(38% 0.021 300)",
+          "oklch(49% 0.023 300)",
+          "oklch(61% 0.023 300)",
+          "oklch(72% 0.020 300)",
+          "oklch(84% 0.015 300)",
+          "oklch(95% 0.007 300)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#e8e2dc",
+        "tonalRamp": [
+          "oklch(15% 0.005 67)",
+          "oklch(26% 0.009 67)",
+          "oklch(38% 0.011 67)",
+          "oklch(49% 0.012 67)",
+          "oklch(61% 0.012 67)",
+          "oklch(72% 0.010 67)",
+          "oklch(84% 0.008 67)",
+          "oklch(95% 0.004 67)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Landing invitation"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Learner greeting"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Course and detail headings"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Supporting copy"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Action buttons"
+      }
+    },
+    "shadows": [
+      {
+        "name": "panel",
+        "value": "0 4px 10px #40252105",
+        "purpose": "Workspace panels"
+      },
+      {
+        "name": "results",
+        "value": "0 6px 20px #38274320",
+        "purpose": "Search results"
+      },
+      {
+        "name": "paper",
+        "value": "0 16px 42px #39214820, 0 3px 8px #3921480a",
+        "purpose": "Course preview"
+      }
+    ],
+    "motion": [
+      {
+        "name": "controls",
+        "value": ".18s ease",
+        "purpose": "Control colors and shadows"
+      },
+      {
+        "name": "deck",
+        "value": ".5s cubic-bezier(.16,1,.3,1)",
+        "purpose": "Course sheets opening on hover"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "1080px"
+      },
+      {
+        "name": "bottom-navigation",
+        "value": "940px"
+      },
+      {
+        "name": "stacked",
+        "value": "740px"
+      },
+      {
+        "name": "narrow",
+        "value": "375px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Open the course list.",
+      "html": "<button class=\"ds-primary\">Explore courses<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14m-7-7 7 7-7 7\"/></svg></button>",
+      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:12px 23px;border-radius:12px;font:600 15px/1.45 Inter Variable, Noto Sans Myanmar Variable, sans-serif;cursor:pointer;transition:color .18s,background .18s,border-color .18s,box-shadow .18s;background:#583d72;color:white;border:1px solid transparent}.ds-primary:hover{background:#432c59}.ds-primary:focus-visible{outline:3px solid #583d72;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-primary{transition:none}}"
+    },
+    {
+      "name": "Secondary action",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Open a lesson.",
+      "html": "<button class=\"ds-secondary\">Preview lesson<svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14m-7-7 7 7-7 7\"/></svg></button>",
+      "css": ".ds-secondary{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:12px 23px;border-radius:12px;font:600 15px/1.45 Inter Variable, Noto Sans Myanmar Variable, sans-serif;cursor:pointer;transition:color .18s,background .18s,border-color .18s,box-shadow .18s;background:transparent;color:#583d72;border:1px solid #aa97bb}.ds-secondary:hover{background:#e9dff5;border-color:#583d72}.ds-secondary:focus-visible{outline:3px solid #583d72;outline-offset:4px}@media(prefers-reduced-motion:reduce){.ds-secondary{transition:none}}"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Enter portfolio details.",
+      "html": "<input class=\"ds-field\" aria-label=\"Portfolio title\">",
+      "css": ".ds-field{color:#292631;font:400 16px/1.6 Inter Variable, Noto Sans Myanmar Variable, sans-serif;padding:12px;border:1px solid #a79aab;border-radius:9px;caret-color:#583d72}.ds-field:focus-visible{outline:3px solid #583d72;outline-offset:4px}"
+    },
+    {
+      "name": "Learner rail",
+      "kind": "nav",
+      "refersTo": "navigation-current",
+      "description": "Show the current destination.",
+      "html": "<nav class=\"ds-rail\"><button aria-current=\"page\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-linejoin=\"round\" fill=\"none\" stroke-width=\"2\" aria-hidden=\"true\"><path d=\"M3 10 12 3 21 10V21H15V14H9V21H3Z\"/></svg>Home</button></nav>",
+      "css": ".ds-rail button{width:100%;display:flex;align-items:center;gap:14px;border:0;padding:14px 16px;border-radius:12px;font:520 15px/1.6 Inter Variable, Noto Sans Myanmar Variable, sans-serif;color:#5b5563;background:white;cursor:pointer}.ds-rail button:hover{background:#f5f1fa}.ds-rail button[aria-current]{background:#e9dff5;color:#583d72;font-weight:650}.ds-rail button[aria-current]::after{content:\"\";width:7px;height:7px;margin-left:auto;background:#583d72;border-radius:50%}.ds-rail button:focus-visible{outline:3px solid #583d72;outline-offset:4px}"
+    },
+    {
+      "name": "Lesson progress",
+      "kind": "custom",
+      "refersTo": "progress",
+      "description": "Pair a count with its percentage.",
+      "html": "<div class=\"ds-progress\"><progress aria-label=\"Digital Marketing for Beginners\" value=\"5\" max=\"6\"></progress>5 of 6 lessons complete<strong>83%</strong></div>",
+      "css": ".ds-progress{color:#686472;font:400 13px/1.6 Inter Variable, Noto Sans Myanmar Variable, sans-serif;font-variant-numeric:tabular-nums}.ds-progress strong{float:right;color:#583d72}.ds-progress progress{display:block;width:100%;height:7px;border:none;border-radius:10px;overflow:hidden;appearance:none;background:#e9dff5;margin-bottom:7px}.ds-progress progress::-webkit-progress-bar{background:#e9dff5}.ds-progress progress::-webkit-progress-value{background:#583d72;border-radius:10px}.ds-progress progress::-moz-progress-bar{background:#583d72}"
+    },
+    {
+      "name": "Course preview",
+      "kind": "card",
+      "refersTo": "course-paper",
+      "description": "Preview a sample course.",
+      "html": "<a class=\"ds-paper\" href=\"/dashboard\"><div class=\"ds-cover\"><svg width=\"44\" height=\"44\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" aria-hidden=\"true\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"8.5\" cy=\"8.5\" r=\"1.5\"/><path d=\"m21 15-5-5L5 21\"/></svg></div><div class=\"ds-body\"><h2>Digital Marketing for Beginners</h2><div class=\"ds-progress\"><progress aria-label=\"Digital Marketing for Beginners\" value=\"5\" max=\"6\"></progress>5 of 6 lessons complete<strong>83%</strong></div></div></a>",
+      "css": ".ds-paper{display:block;background:white;border-radius:24px;padding:12px;box-shadow:0 16px 42px #39214820,0 3px 8px #3921480a;text-decoration:none;color:#292631}.ds-paper:hover{color:#583d72}.ds-paper:focus-visible{outline:3px solid #583d72;outline-offset:4px}.ds-cover{display:grid;place-items:center;background:#e9dff5;color:#583d72;height:clamp(115px,11vw,156px);border-radius:15px}.ds-body{padding:21px 15px 10px}.ds-body h2{color:#292631;font:600 clamp(23px,2.1vw,30px)/1.16 Playfair Display Variable, Noto Sans Myanmar Variable, serif;letter-spacing:-.027em;margin:0 0 19px}.ds-progress{color:#686472;font:400 13px/1.6 Inter Variable, Noto Sans Myanmar Variable, sans-serif;font-variant-numeric:tabular-nums}.ds-progress strong{float:right;color:#583d72}.ds-progress progress{display:block;width:100%;height:7px;border:none;border-radius:10px;overflow:hidden;appearance:none;background:#e9dff5;margin-bottom:7px}.ds-progress progress::-webkit-progress-bar{background:#e9dff5}.ds-progress progress::-webkit-progress-value{background:#583d72;border-radius:10px}.ds-progress progress::-moz-progress-bar{background:#583d72}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The course notebook",
+    "overview": "Cream pages and white sheets frame the landing page and learner dashboard. An eight-petal flower and a coffee-colored full stop distinguish the Atu Hlun wordmark.\n\nThe invitation pairs an upright serif statement with an italic reply. In the workspace, the same voice introduces the course while plain labels keep the controls easy to scan.",
+    "keyCharacteristics": [
+      "Plum actions on warm paper",
+      "Lavender course previews",
+      "Room for Myanmar script"
+    ],
+    "rules": [
+      {
+        "name": "The Script Rule",
+        "body": "Keep Burmese emphasis upright and plum. Restore normal tracking and allow taller lines.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do show lesson counts and percentages alongside progress.",
+      "Do keep navigation labels visible beside or below icons."
+    ],
+    "donts": [
+      "Don't rely on color alone to show the current destination.",
+      "Don't fan the course sheets on hover when reduced motion is requested."
+    ]
+  }
+}

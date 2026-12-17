@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- presigned private storage URLs cannot use a fixed Next.js remote pattern. */
+
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -26,6 +28,7 @@ type Group = {
   name: string;
   description: string;
   category: string;
+  coverImageUrl?: string | null;
   visibility: "public" | "private";
   joinPolicy: "open" | "approval" | "invite_only";
   memberCount?: number;
@@ -284,7 +287,8 @@ export function DiscussionGroupDirectory() {
 
             return (
               <Link key={group.id} href={`/groups/${group.id}`} className={styles.featureCard}>
-                <div className={styles.cardBanner}>
+                <div className={`${styles.cardBanner} ${group.coverImageUrl ? styles.cardBannerHasCover : ""}`}>
+                  {group.coverImageUrl && <img className={styles.coverImage} src={group.coverImageUrl} alt="" />}
                   <span className={styles.cardBannerGlow} aria-hidden="true" />
                   <span className={styles.bannerIconBadge}>
                     <MessageCircle size={19} />

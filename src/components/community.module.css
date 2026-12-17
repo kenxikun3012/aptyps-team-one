@@ -376,6 +376,23 @@
   background: linear-gradient(135deg, #e1e8ff, #c5d7ff 55%, #dbeeff);
 }
 
+.cardBannerHasCover::after {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  content: "";
+  background: linear-gradient(135deg, #08234866, #08234816 58%, #08234855);
+}
+
+.coverImage {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 :global([data-theme="dark"]) .cardBannerVoice {
   background: linear-gradient(135deg, #1f2f5d, #24467c 58%, #172d4d);
 }
@@ -389,6 +406,10 @@
   border-radius: 50%;
   background: radial-gradient(circle, #ffffff70, transparent 70%);
   pointer-events: none;
+}
+
+.cardBanner > :not(.coverImage) {
+  z-index: 1;
 }
 
 :global([data-theme="dark"]) .cardBannerGlow {
@@ -476,6 +497,7 @@
 
 .bannerSpeakers {
   position: absolute;
+  z-index: 1;
   left: 14px;
   top: 14px;
   display: flex;
@@ -965,6 +987,51 @@
   justify-content: space-between;
   gap: 12px;
   padding-top: 4px;
+}
+
+.imageUpload {
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px;
+  border: 1px dashed var(--edge);
+  border-radius: 14px;
+  background: var(--field);
+  color: var(--muted);
+  cursor: pointer;
+  text-align: center;
+}
+
+.imageUpload:hover {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--ink);
+}
+
+.imageUpload input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.removeImage {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
 }
 
 /* =========================================================

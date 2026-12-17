@@ -13,6 +13,8 @@ export const discussionMemberRole = pgEnum("discussion_member_role", ["owner", "
 export const discussionMemberStatus = pgEnum("discussion_member_status", ["active", "pending", "invited", "blocked"]);
 export const discussionMessageType = pgEnum("discussion_message_type", ["text", "image", "system"]);
 export const discussionInviteStatus = pgEnum("discussion_invite_status", ["pending", "accepted", "declined", "expired"]);
+export const profileGender = pgEnum("profile_gender", ["female", "male"]);
+export const identityProfileType = pgEnum("identity_profile_type", ["main", "secondary"]);
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -28,11 +30,26 @@ export const profiles = pgTable("profiles", {
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull().unique(),
   displayName: text("display_name").notNull(),
   bio: text("bio"),
+  professionalTitle: text("professional_title"),
+  phone: text("phone"),
+  gender: profileGender("gender"),
+  avatarKey: text("avatar_key"),
   preferredLanguage: text("preferred_language").default("my").notNull(),
   visibility: profileVisibility("visibility").default("members_only").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const secondaryProfiles = pgTable("secondary_profiles", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerUserId: uuid("owner_user_id").references(() => users.id, { onDelete: "cascade" }).notNull().unique(),
+  displayName: text("display_name").notNull(),
+  avatarPreset: text("avatar_preset").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index("secondary_profiles_owner_idx").on(table.ownerUserId),
+]);
 
 export const skills = pgTable("skills", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -76,6 +93,8 @@ export const discussionGroupMembers = pgTable("discussion_group_members", {
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
   role: discussionMemberRole("role").default("member").notNull(),
   status: discussionMemberStatus("status").default("active").notNull(),
+  profileType: identityProfileType("profile_type").default("main").notNull(),
+  secondaryProfileId: uuid("secondary_profile_id").references(() => secondaryProfiles.id, { onDelete: "set null" }),
   joinedAt: timestamp("joined_at", { withTimezone: true }),
   lastReadMessageId: uuid("last_read_message_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -95,6 +114,8 @@ export const discussionMessages = pgTable("discussion_messages", {
   imageUrl: text("image_url"),
   imageKey: text("image_key"),
   replyToId: uuid("reply_to_id"),
+  profileType: identityProfileType("profile_type").default("main").notNull(),
+  secondaryProfileId: uuid("secondary_profile_id").references(() => secondaryProfiles.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -132,6 +153,7 @@ export const voiceRooms = pgTable("voice_rooms", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name").notNull(),
   description: text("description").notNull().default(""),
+  coverUrl: text("cover_url"),
   hostId: uuid("host_id").references(() => users.id, { onDelete: "restrict" }).notNull(),
   groupId: uuid("group_id").references(() => discussionGroups.id, { onDelete: "set null" }),
   agoraChannel: text("agora_channel").notNull().unique(),
@@ -154,6 +176,8 @@ export const roomParticipants = pgTable("room_participants", {
   agoraUid: integer("agora_uid").notNull(),
   role: roomParticipantRole("role").notNull(),
   isMuted: boolean("is_muted").default(true).notNull(),
+  profileType: identityProfileType("profile_type").default("main").notNull(),
+  secondaryProfileId: uuid("secondary_profile_id").references(() => secondaryProfiles.id, { onDelete: "set null" }),
   joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow().notNull(),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [

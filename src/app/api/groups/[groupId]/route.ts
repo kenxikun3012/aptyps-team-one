@@ -6,6 +6,7 @@ import { discussionGroupMembers, discussionGroups } from "@/db/schema";
 import { getGroup, groupError, groupIdSchema, requireGroupMember } from "@/lib/discussion-groups";
 import { resolveDisplayNames } from "@/lib/member-names";
 import { requireAuthenticatedUser } from "@/lib/voice-rooms";
+import { createDownloadUrl } from "@/lib/storage";
 
 const updateSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
@@ -26,7 +27,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ gro
     .from(discussionGroupMembers)
     .where(and(eq(discussionGroupMembers.groupId, groupId), eq(discussionGroupMembers.status, "active")));
   const ownerNames = await resolveDisplayNames([group.ownerId]);
-  const enrichedGroup = { ...group, memberCount: count ?? 1, ownerName: ownerNames[group.ownerId] ?? "Member" };
+  const enrichedGroup = {
+    ...group,
+    coverImageUrl: group.coverUrl ? await createDownloadUrl(group.coverUrl) : null,
+    memberCount: count ?? 1,
+    ownerName: ownerNames[group.ownerId] ?? "Member",
+  };
 
   const auth = await requireAuthenticatedUser();
   if ("response" in auth) {

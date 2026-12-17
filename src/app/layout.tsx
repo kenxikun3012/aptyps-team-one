@@ -6,6 +6,7 @@ import "@fontsource-variable/playfair-display/wght-italic.css";
 import "@fontsource-variable/noto-sans-myanmar";
 import "./globals.css";
 import "./atu.css";
+import BestieWidget from "@/components/atu/bestie/bestie-widget";
 
 export const metadata: Metadata = {
   title: "Atu Hlun — Learn from her. Grow with her.",
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">{children}<BestieWidget /></body>
     </html>
   );
 }

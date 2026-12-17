@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -36,6 +36,21 @@ export default function Dashboard({ initial = "home", member }: Props) {
     content.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   }
+
+  useEffect(() => {
+    function onBestie(event: Event) {
+      const id = (event as CustomEvent<string>).detail;
+      if (["home","academy","lesson","community","opportunities","portfolio","profile"].includes(id)) {
+        setScreen(id as Screen);
+        setQuery("");
+        content.current?.focus({preventScroll:true});
+      }
+    }
+    window.addEventListener("bestie-navigate", onBestie);
+    const requested = new URLSearchParams(window.location.search).get("bestie");
+    if (requested) onBestie(new CustomEvent("bestie-navigate", {detail:requested}));
+    return () => window.removeEventListener("bestie-navigate", onBestie);
+  }, []);
 
   const shortcuts = [
     { id: "lesson", label: finished ? t.done : t.resume, Icon: finished ? Check : PlayCircle },

@@ -6,7 +6,14 @@ export function validatedMessages(input: unknown): Message[] | null {
   const result: Message[] = [];
   let length = 0;
   for (const item of input) {
-    if (!item || (item.role !== "user" && item.role !== "assistant") || typeof item.content !== "string" || !item.content.trim() || item.content.length > 5000) return null;
+    if (
+      !item ||
+      (item.role !== "user" && item.role !== "assistant") ||
+      typeof item.content !== "string" ||
+      !item.content.trim() ||
+      item.content.length > 5000
+    )
+      return null;
     length += item.content.length;
     if (length > 32000) return null;
     result.push({ role: item.role, content: item.content });
@@ -14,13 +21,28 @@ export function validatedMessages(input: unknown): Message[] | null {
   return result.at(-1)?.role === "user" ? result : null;
 }
 export { demoReply } from "../../../public/offline/bestie-demo.js";
-export function boundedTokens(value: string | undefined) { return Math.min(1200, Math.max(128, Number(value) || 500)); }
-export function parseSseLine(line: string): { text?: string; inputTokens?: number; outputTokens?: number; done?: boolean; error?: boolean } {
+export function boundedTokens(value: string | undefined) {
+  return Math.min(1200, Math.max(128, Number(value) || 500));
+}
+export function parseSseLine(line: string): {
+  text?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  done?: boolean;
+  error?: boolean;
+} {
   if (!line.startsWith("data:")) return {};
   const payload = line.slice(5).trim();
   if (payload === "[DONE]") return { done: true };
   try {
     const data = JSON.parse(payload);
-    return { text: typeof data.choices?.[0]?.delta?.content === "string" ? data.choices[0].delta.content : undefined, inputTokens: data.usage?.prompt_tokens, outputTokens: data.usage?.completion_tokens, error: !!data.error };
-  } catch { return {}; }
+    return {
+      text: typeof data.choices?.[0]?.delta?.content === "string" ? data.choices[0].delta.content : undefined,
+      inputTokens: data.usage?.prompt_tokens,
+      outputTokens: data.usage?.completion_tokens,
+      error: !!data.error,
+    };
+  } catch {
+    return {};
+  }
 }

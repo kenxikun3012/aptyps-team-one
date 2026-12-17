@@ -1,14 +1,17 @@
-# Bestie for Aca
-Based on the exact Aca archive commit 1cded5690e22dab11d0b68bdac73447f9f5bd124.
-The branch is older than main, has only migration 0000, and uses a sample dashboard (not the later Academy catalog). No Grandma companion was present. Bestie uses the real available section navigation, one sample Digital Marketing course, and existing Neon authentication. The sample listings are not verified jobs.
-## Local setup
-1. Run git apply --check on the corrected patch. Apply only if it passes. Commit only after checking git status. Do not force or overwrite team code.
-2. Keep existing .env.local and add the OpenRouter values from .env.example. Never commit the real keys. Guest sessions use temporary Demo Mode; authenticated members can access live AI once configured.
-3. The new migration 0001 adds four Bestie tables. Do not run it against production: Aca's migration history differs from main. Coordinate with your team's database owner to merge upstream migrations and regenerate Bestie's migration in sequence on an isolated Neon development branch before migrating. No real database changes were made.
-4. Run npm run dev using your team's existing Neon environment. Run node --test src/lib/bestie.test.mjs to test validation and local responses, npm run typecheck, npm run lint and npm run build. If the existing install reports missing better-call/error, the local compatibility workaround is npm install --no-save --package-lock=false --legacy-peer-deps better-call@1.4.9; team should reconcile its lockfile.
-## Features
-Original SVG animated robot, drag/reposition, bilingual chat, safe basic Markdown, streaming live responses via OpenRouter/DeepSeek, scripted demo responses, opt-in saved chat history, explicit memory notes, settings, usage fields, and Academy/Her Café/Opportunities/Portfolio navigation. The API validates input and verifies authenticated account ownership. No provider key is stored in the source.
-## Limitations
-This is a hackathon MVP. Actual Neon authentication, migrations, live AI, cross-account integration and UI/mobile behavior need real configuration and browser testing. Live chat has a local process rate limit; configure a provider credit limit too. Guests use scripted replies, not live AI. On this older branch Academy and job listings are sample content. No automatic learning-progress or personal-profile injection. Memory use is opt-in, not automatic. Basic Markdown only; some UI settings are English. Dark mode follows the device preference for the widget only. The original platform is not redesigned.
-## Validation on exact Aca source
-Three unit tests, generated route types, TypeScript, ESLint, Drizzle metadata check and production build with dummy Neon values passed. Production build needed the locally installed existing auth peer better-call@1.4.9; dependency manifests were not changed. HTTP smoke tests returned guest history, a Demo Mode response and rejected guest deletion. No real Neon database or OpenRouter key was used, and browser visuals were not verified.
+# Bestie
+
+Open the robot in the bottom-right corner of the home page or dashboard. Bestie is hidden on sign-in and sign-up pages. The launcher can be dragged, minimized, or hidden through Settings.
+
+## Chat modes
+
+Guests and installations without an OpenRouter key get scripted English and Burmese replies. The chat panel labels this mode. No provider request is made for demo replies.
+
+For live replies, configure the existing Neon sign-in and set `OPENROUTER_API_KEY` in the server environment. Use `OPENROUTER_MODEL` to choose a model enabled for your provider account. Restart the server and sign in. Keep all provider credentials out of client variables and Git. The server sends recent messages and course titles to OpenRouter. Personal notes require explicit opt-in. The per-user request limit is in memory and applies independently on each server instance.
+
+## Optional history and memory
+
+Migration `drizzle/0005_bestie.sql` adds conversations, messages, preferences, and memory notes after the existing migrations. Review and test it on an isolated Neon branch before applying it through the normal Drizzle release process. Until the tables exist, chat works without account storage. Saving conversations and using memory are separate choices under Settings.
+
+## Verification
+
+Run `npm test`, `npm run db:check`, and `npm run build`. On a running server, open Bestie as a guest, send a message, and use **Explore courses** to open the Academy catalog. Confirm the chat shows demo mode and guest history is empty. With a configured test account and provider key, verify streaming replies and opt-in history separately.

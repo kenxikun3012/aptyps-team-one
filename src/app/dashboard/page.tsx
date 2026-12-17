@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
 export default async function DashboardPage() {
   const { data: session } = await auth.getSession();
   if (!session?.user) redirect("/auth/sign-in");
-  return <Dashboard member={{ name: session.user.name }} />;
+  return <Dashboard member={{ id: session.user.id, name: session.user.name }} />;
 }

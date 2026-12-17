@@ -244,7 +244,7 @@
   box-shadow: inset 0 2px 3px #ffffff98, inset 0 -3px 5px #05246930, 0 5px 12px color-mix(in srgb, var(--icon-base) 26%, transparent);
 }
 .community .app-icon, .app-icon.community { --icon-top: #8f9eff; --icon-base: #4d40d0; }
-.opportunities .app-icon, .app-icon.portfolio { --icon-top: #43d0e8; --icon-base: #0064a5; }
+.opportunities .app-icon { --icon-top: #43d0e8; --icon-base: #0064a5; }
 .open-path {
   width: 36px;
   height: 36px;

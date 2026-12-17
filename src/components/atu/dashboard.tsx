@@ -9,7 +9,7 @@ import {
   PanelLeftOpen, PlayCircle, Search, UserRound,
 } from "lucide-react";
 import { sections, type Screen } from "./copy";
-import { Brand, Language, PhotoSlot, Progress, icons, useLanguage } from "./shared";
+import { Brand, CourseCover, Language, StudyPhoto, ThemeToggle, Progress, icons, useLanguage } from "./shared";
 
 type Props = {
   initial?: Screen;
@@ -117,6 +117,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
             )}
           </div>
           <Language />
+          <ThemeToggle />
           <button aria-label={t.notifications} onClick={() => visit("notifications")}><Bell size={21} /></button>
           <button className="avatar" aria-label={t.profile} onClick={() => visit("profile")}><UserRound size={21} /></button>
         </header>
@@ -131,25 +132,25 @@ export default function Dashboard({ initial = "home", member }: Props) {
           {screen === "home" ? (
             <>
               <p className="status">{t.course} · {t.progress(finished ? 6 : 5)}</p>
-              <section className="feature">
+              <section className="feature glass">
                 <div>
                   <h2>{t.hero} <em>{t.accent}</em></h2>
                   <button className="primary" onClick={() => visit("academy")}>{t.browse}<ArrowRight size={18} /></button>
                 </div>
-                <PhotoSlot label={t.featured} />
+                <StudyPhoto />
               </section>
               <section className="shortcuts" aria-label={t.shortcuts}>
                 {shortcuts.map(({ id, label, Icon }) => (
-                  <button key={id} className={id} onClick={() => visit(id)}>
-                    <Icon />{label}<ChevronRight size={17} />
+                  <button key={id} className="glass" onClick={() => visit(id)}>
+                    <span className={`app-icon ${id}`}><Icon size={21} /></span>{label}<ChevronRight size={17} />
                   </button>
                 ))}
               </section>
             </>
           ) : null}
           {(screen === "academy" || screen === "home") && (
-            <section className="course-row">
-              <PhotoSlot label={t.course} />
+            <section className="course-row glass">
+              <CourseCover />
               <div>
                 <h2>{t.course}</h2>
                 {screen === "academy" && <><p>{t.teacher}</p><p>{t.match}</p></>}
@@ -159,8 +160,11 @@ export default function Dashboard({ initial = "home", member }: Props) {
             </section>
           )}
           {screen === "lesson" && (
-            <section className="detail">
-              <p>{t.course} · {t.next}</p>
+            <section className="glass detail">
+              <div>
+                <strong>{!member && <>{t.sample} · </>}{t.course} · {t.next}</strong>
+                <p>{t.teacher}</p>
+              </div>
               <p>{t.practice}</p>
               <Progress finished={finished} />
               {finished ? (
@@ -173,7 +177,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
           )}
           {screen === "community" && (
             <section className="community-view" aria-labelledby="community-title">
-              <h1 id="community-title" className="sr-only">{t.community}</h1>
+              <h1 id="community-title">{t.community}</h1>
               <div
                 className="community-tabs"
                 role="tablist"
@@ -207,7 +211,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
                   </button>
                 ))}
               </div>
-              <div className="detail cafe tab-panel community-panel" id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${communityTab}`}>
+              <div className="glass detail community-panel" id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${communityTab}`}>
                 {communityTab === "posts" && (
                   <>
                     <strong><UserRound size={18} />{t.author}</strong>
@@ -240,7 +244,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
             </section>
           )}
           {screen === "portfolio" && (
-            <section className="detail">
+            <section className="glass detail">
               <h2>{name}</h2>
               <ul aria-live="polite">
                 {[t.work, ...projects].map((project, i) => <li key={i}><FolderOpen size={19} />{project}</li>)}
@@ -259,7 +263,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
             </section>
           )}
           {screen === "opportunities" && (
-            <section className="detail">
+            <section className="glass detail">
               <h2>{t.listing}</h2>
               <p>{t.detail}</p><p>{t.skills}</p>
               <button className="primary" aria-pressed={saved} onClick={() => setSaved(!saved)}>
@@ -269,7 +273,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
           )}
           {screen === "notifications" && <p className="status">{t.noUpdates}</p>}
           {screen === "profile" && (
-            <section className="detail">
+            <section className="glass detail">
               <h2>{name}</h2>
               <button className="primary" onClick={() => visit("portfolio")}>{t.edit}</button>
               {member && <button onClick={signOut}><LogOut size={18} />{t.signOut}</button>}

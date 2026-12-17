@@ -2,10 +2,21 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { Globe, Image as ImageIcon, Users, BookOpen, BriefcaseBusiness, House, FolderOpen } from "lucide-react";
+import Image from "next/image";
+import { Globe, Moon, Sun, Users, BookOpen, BriefcaseBusiness, House, FolderOpen } from "lucide-react";
+import studyPhoto from "../../../public/study-together.jpg";
 import { burmese, english } from "./copy";
 
 const key = "atu-language";
+let languageOverride: string | undefined;
+
+function isBurmese() {
+  try {
+    return (languageOverride ?? localStorage.getItem(key)) === "my";
+  } catch {
+    return languageOverride === "my";
+  }
+}
 
 function subscribe(listener: () => void) {
   window.addEventListener("storage", listener);
@@ -13,18 +24,24 @@ function subscribe(listener: () => void) {
 }
 
 export function useLanguage() {
-  const my = useSyncExternalStore(subscribe, () => localStorage.getItem(key) === "my", () => false);
-  useEffect(() => {
-    document.documentElement.lang = my ? "my" : "en";
-    return () => { document.documentElement.lang = "en"; };
-  }, [my]);
+  const my = useSyncExternalStore(subscribe, isBurmese, () => false);
   return my ? burmese : english;
 }
 
 export function Language() {
   const t = useLanguage();
+  useEffect(() => {
+    document.documentElement.lang = t === burmese ? "my" : "en";
+  }, [t]);
+
   function toggle() {
-    localStorage.setItem(key, t === english ? "my" : "en");
+    const next = t === english ? "my" : "en";
+    try {
+      localStorage.setItem(key, next);
+      languageOverride = undefined;
+    } catch {
+      languageOverride = next;
+    }
     window.dispatchEvent(new Event("storage"));
   }
   return (
@@ -34,16 +51,36 @@ export function Language() {
   );
 }
 
+export function ThemeToggle() {
+  const t = useLanguage();
+  function toggle() {
+    const root = document.documentElement;
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    try {
+      localStorage.setItem("atu-theme", next);
+    } catch {
+      // Private browsing may restrict storage. The tab can still switch themes.
+    }
+  }
+
+  return (
+    <button className="theme-toggle" type="button" onClick={toggle}>
+      <span className="to-dark"><Moon size={20} /><span className="sr-only">{t.darkMode}</span></span>
+      <span className="to-light"><Sun size={21} /><span className="sr-only">{t.lightMode}</span></span>
+    </button>
+  );
+}
+
 export function Brand() {
   return (
     <Link className="brand" href="/" lang="en">
-      <svg viewBox="0 0 44 44" width="42" height="42" aria-hidden="true">
-        {Array.from({length: 8}, (_, i) => (
-          <ellipse key={i} cx="22" cy="11" rx="5.7" ry="10.3" fill="currentColor" transform={`rotate(${i * 45} 22 22)`} />
-        ))}
-        <circle cx="22" cy="22" r="5.2" fill="#f1dfd0" />
+      <svg viewBox="0 0 48 44" width="44" height="41" fill="currentColor" aria-hidden="true">
+        <path d="M1 16c11 1 19 7 22 23C16 33 9 32 1 32zm46 0c-11 1-19 7-22 23 7-6 14-7 22-7z" />
+        <path d="M8 6c10 3 15 11 15 24C19 21 15 17 8 15zm32 0C30 9 25 17 25 30c4-9 8-13 15-15z" fill="var(--accent)" />
+        <path d="M24 0c-5 6-5 10 0 16 5-6 5-10 0-16Z" fill="var(--accent)" />
       </svg>
-      <span>Atu Hlun<b>.</b></span>
+      <span>Atu Hlan</span>
     </Link>
   );
 }
@@ -53,8 +90,15 @@ export const icons = {
   opportunities: BriefcaseBusiness, portfolio: FolderOpen,
 };
 
-export function PhotoSlot({ label }: { label: string }) {
-  return <div className="photo-slot" role="img" aria-label={label}><ImageIcon size={44} strokeWidth={1.25} /></div>;
+export function StudyPhoto() {
+  return (
+    <Image className="study-photo" alt="" src={studyPhoto} placeholder="blur"
+      sizes="(max-width: 740px) 100vw, 62vw" preload />
+  );
+}
+
+export function CourseCover() {
+  return <div className="course-cover" aria-hidden="true" />;
 }
 
 export function Progress({ finished = false }: { finished?: boolean }) {

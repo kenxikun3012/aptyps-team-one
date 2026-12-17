@@ -39,6 +39,14 @@ const greetings = [
   ["Got something on your mind?", "ရင်ဖွင့်စရာရှိရင် ပြောလို့ရတယ်နော်။"],
 ];
 const stamp = () => new Date().toISOString();
+
+function fitLauncher(button: HTMLButtonElement | null, x: number, y: number) {
+  return {
+    x: Math.max(0, Math.min(x, window.innerWidth - (button?.offsetWidth ?? 0))),
+    y: Math.max(0, Math.min(y, window.innerHeight - (button?.offsetHeight ?? 0))),
+  };
+}
+
 export default function BestieWidget() {
   const pathname = usePathname();
   if (pathname.startsWith("/auth")) return null;
@@ -147,10 +155,7 @@ function BestieChat({ pathname }: { pathname: string }) {
       try {
         const p = JSON.parse(localStorage.getItem("bestie-position") || "null");
         if (p && Number.isFinite(p.x) && Number.isFinite(p.y))
-          setPosition({
-            x: Math.max(0, Math.min(p.x, innerWidth - 140)),
-            y: Math.max(0, Math.min(p.y, innerHeight - 145)),
-          });
+          setPosition(fitLauncher(robot.current, p.x, p.y));
         setGreetEnabled(localStorage.getItem("bestie-greetings") !== "off");
         setHidden(localStorage.getItem("bestie-hidden") === "yes");
       } catch {}
@@ -203,14 +208,8 @@ function BestieChat({ pathname }: { pathname: string }) {
   }, [open]);
   useEffect(() => {
     function resize() {
-      setPosition((p) =>
-        p
-          ? {
-              x: Math.max(0, Math.min(p.x, innerWidth - 140)),
-              y: Math.max(0, Math.min(p.y, innerHeight - 145)),
-            }
-          : null,
-      );
+      const button = robot.current;
+      setPosition((p) => (p && button ? fitLauncher(button, p.x, p.y) : p));
     }
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
@@ -226,11 +225,7 @@ function BestieChat({ pathname }: { pathname: string }) {
     const dx = e.clientX - d.x,
       dy = e.clientY - d.y;
     if (Math.hypot(dx, dy) > 6) d.moved = true;
-    if (d.moved)
-      setPosition({
-        x: Math.max(0, Math.min(d.left + dx, innerWidth - 140)),
-        y: Math.max(0, Math.min(d.top + dy, innerHeight - 150)),
-      });
+    if (d.moved) setPosition(fitLauncher(e.currentTarget, d.left + dx, d.top + dy));
   }
   function endPointer(e: PointerEvent<HTMLButtonElement>) {
     const d = drag.current;
@@ -238,10 +233,7 @@ function BestieChat({ pathname }: { pathname: string }) {
     if (!d) return;
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     if (d.moved) {
-      const p = {
-        x: Math.max(0, Math.min(d.left + e.clientX - d.x, innerWidth - 140)),
-        y: Math.max(0, Math.min(d.top + e.clientY - d.y, innerHeight - 150)),
-      };
+      const p = fitLauncher(e.currentTarget, d.left + e.clientX - d.x, d.top + e.clientY - d.y);
       setPosition(p);
       localStorage.setItem("bestie-position", JSON.stringify(p));
     } else toggle();

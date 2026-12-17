@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#583d72">
+ <title>Offline Academy | Atu Hlan</title>
+ <link rel="manifest" href="/offline/manifest.webmanifest">
+ <link rel="icon" href="/offline/icon-192.png">
+ <link rel="stylesheet" href="/offline/offline.css">
+ <script type="module" src="/offline/offline.js"></script>
+</head>
+<body>
+ <header class="bar"><a class="brand" href="/" aria-label="Atu Hlan home"><img src="/offline/icon-192.png" alt="" width="40" height="40">Atu Hlan</a><div class="bar-actions"><span id="connection" class="pill" role="status">Checking connection</span><button id="language" type="button" class="quiet">မြန်မာ</button></div></header>
+ <main>
+  <section class="hero"><div><span class="eyebrow" data-i="eyebrow">OFFLINE ACADEMY</span><h1 data-i="hero">Keep learning, wherever you are.</h1><p data-i="intro">Save this learning pack once and continue without internet.</p><div class="actions"><button id="download" class="primary" type="button" data-i="download">Download learning pack</button><button id="install" class="quiet" type="button" hidden data-i="install">Install app</button></div><p id="download-status" role="status" class="small"></p></div><div class="illustration" aria-hidden="true"><div class="book"><span>✿</span><i></i><i></i><i></i></div><div class="book second"></div><div class="check">✓</div></div></section>
+  <div class="grid">
+   <section class="card lesson"><div class="card-top"><span class="eyebrow" data-i="course">DIGITAL MARKETING FOR BEGINNERS</span><span class="chip" data-i="duration">Sample lesson · 10 min</span></div><h2 data-i="lesson">Photograph your signature dish</h2><p data-i="lessonIntro">Use simple photography to tell customers what makes your food special.</p><div class="progress-head"><span data-i="progress">Lesson progress</span><strong id="progress-value">0%</strong></div><progress id="progress" max="100" value="0"></progress>
+    <h3 data-i="steps">Try these three steps</h3><ol><li data-i="step1">Place your dish near a window. Use soft natural light rather than direct flash.</li><li data-i="step2">Take one photo from above and another from the side. Notice which angle shows the texture.</li><li data-i="step3">Write a short caption that describes the dish, what makes it special, and how a customer can order.</li></ol>
+    <button id="complete" class="primary" type="button" data-i="complete">Mark lesson complete</button>
+   </section>
+   <section class="card quiz"><span class="eyebrow" data-i="practice">PRACTICE</span><h2 data-i="quiz">Quick knowledge check</h2><p data-i="question">Which lighting is most useful for a natural food photograph?</p><form id="quiz-form"><label><input type="radio" name="answer" value="flash"><span data-i="a">Direct camera flash</span></label><label><input type="radio" name="answer" value="window"><span data-i="b">Soft light from a window</span></label><label><input type="radio" name="answer" value="dark"><span data-i="c">A dark room</span></label><button type="submit" class="quiet" data-i="check">Check answer</button></form><p id="quiz-result" role="status"></p>
+   <h3 data-i="notes">Your practice notes</h3><label class="small" for="notes" data-i="notesIntro">Write your caption or next step. Stored on this device only.</label><textarea id="notes" rows="4" maxlength="3000"></textarea><button id="save-notes" class="quiet" type="button" data-i="save">Save notes</button><p id="notes-status" role="status"></p></section>
+  </div>
+  <section class="card bestie"><div class="card-top"><div><span class="eyebrow" data-i="offlineBestie">BESTIE · OFFLINE MODE</span><h2 data-i="bestieHeading">Need a little encouragement?</h2><p data-i="bestieNotice">Bestie uses local scripted replies without sending your messages anywhere. This is not live AI.</p></div><div class="robot" aria-hidden="true">•ᴗ•</div></div><div id="chat" class="chat" aria-live="polite"></div><form id="chat-form"><label for="message" class="sr" data-i="messageLabel">Message Bestie</label><input id="message" maxlength="500" required placeholder="Tell me anything, bestie…"><button class="primary" type="submit" data-i="send">Send</button></form><button id="clear-chat" type="button" class="text-button" data-i="clearChat">Clear chat</button></section>
+  <footer><p data-i="privacy">Your lesson progress and notes are stored in this browser, not in your account. Do not include sensitive information on shared devices. Community, live AI and account actions need internet.</p><button id="reset" class="text-button" type="button" data-i="reset">Clear saved progress and notes</button><a href="/" data-i="back">Return to Atu Hlan ↗</a></footer>
+ </main>
+</body>
+</html>

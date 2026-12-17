@@ -54,6 +54,7 @@ export default function Landing() {
             <div className="actions">
               <Link className="primary" href="/auth/sign-up">{t.join}<ArrowRight size={19} /></Link>
               <Link className="secondary" href="/?preview=home">{t.preview}</Link>
+              <a className="secondary" href="/offline/index.html">↓ {t.language === "Switch to Burmese" ? "Offline learning" : "အင်တာနက်မလို သင်တန်းများ"}</a>
             </div>
           </section>
           <aside className="deck">

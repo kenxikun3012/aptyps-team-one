@@ -9,6 +9,7 @@ import "./atu.css";
 import BestieWidget from "@/components/atu/bestie/bestie-widget";
 
 export const metadata: Metadata = {
+  manifest: "/offline/manifest.webmanifest",
   title: "Atu Hlun — Learn from her. Grow with her.",
   description: "Learn practical skills, share your work and meet other women building their careers.",
 };

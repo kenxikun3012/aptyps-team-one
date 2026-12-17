@@ -7,8 +7,8 @@
   right: 18px;
   bottom: 18px;
   z-index: 70;
-  width: 120px;
-  height: 128px;
+  width: 100px;
+  height: 108px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -38,7 +38,7 @@
 .petLabel {
   position: absolute;
   bottom: 0;
-  padding: 2px 9px;
+  padding: 1px 8px;
   border: 1px solid var(--edge);
   background: var(--panel);
   border-radius: 30px;
@@ -411,8 +411,8 @@
   .launcher {
     bottom: 80px;
     right: 7px;
-    width: 106px;
-    height: 119px;
+    width: 88px;
+    height: 100px;
   }
   .restore {
     bottom: 84px;
@@ -438,8 +438,8 @@
     padding: 12px;
   }
   .launcher {
-    width: 94px;
-    height: 106px;
+    width: 78px;
+    height: 90px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -27,22 +27,21 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (speakerRequest.status !== "pending") return badRequest("This request is no longer pending.");
 
   if (action === "approve") {
-    const result = await getDb().transaction(async (tx) => {
-      const [existingParticipant] = await tx.select().from(roomParticipants).where(and(
-        eq(roomParticipants.roomId, id), eq(roomParticipants.userId, speakerRequest.userId),
-      )).limit(1);
-      if (!existingParticipant) return null;
-      const [updatedRequest] = await tx.update(speakerRequests).set({ status: "approved" }).where(and(
+    const db = getDb();
+    const [existingParticipant] = await db.select().from(roomParticipants).where(and(
+      eq(roomParticipants.roomId, id), eq(roomParticipants.userId, speakerRequest.userId),
+    )).limit(1);
+    if (!existingParticipant) return badRequest("This request is no longer active.");
+    const [[updatedRequest], [participant]] = await db.batch([
+      db.update(speakerRequests).set({ status: "approved" }).where(and(
         eq(speakerRequests.id, requestId), eq(speakerRequests.status, "pending"),
-      )).returning();
-      const [participant] = await tx.update(roomParticipants).set({ role: "speaker", isMuted: true, lastSeenAt: new Date() }).where(and(
+      )).returning(),
+      db.update(roomParticipants).set({ role: "speaker", isMuted: true, lastSeenAt: new Date() }).where(and(
         eq(roomParticipants.roomId, id), eq(roomParticipants.userId, speakerRequest.userId),
-      )).returning();
-      return updatedRequest && participant ? { updatedRequest, participant } : null;
-    });
-    if (!result) return badRequest("This request is no longer active.");
-    const participant = result.participant;
-    return NextResponse.json({ request: result.updatedRequest, participant });
+      )).returning(),
+    ]);
+    if (!updatedRequest || !participant) return badRequest("This request is no longer active.");
+    return NextResponse.json({ request: updatedRequest, participant });
   }
 
   const nextStatus = action === "reject" ? "rejected" : "cancelled";

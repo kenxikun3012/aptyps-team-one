@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- presigned private storage URLs cannot use a fixed Next.js remote pattern. */
+
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -26,6 +28,7 @@ type Room = {
   name: string;
   description: string;
   category: string;
+  coverImageUrl?: string | null;
   speakers: number;
   listeners: number;
   maxParticipants?: number;
@@ -233,7 +236,8 @@ export function VoiceRoomDirectory() {
 
             return (
               <Link key={room.id} href={`/rooms/${room.id}`} className={styles.featureCard}>
-                <div className={`${styles.cardBanner} ${styles.cardBannerVoice}`}>
+                <div className={`${styles.cardBanner} ${styles.cardBannerVoice} ${room.coverImageUrl ? styles.cardBannerHasCover : ""}`}>
+                  {room.coverImageUrl && <img className={styles.coverImage} src={room.coverImageUrl} alt="" />}
                   <span className={styles.cardBannerGlow} aria-hidden="true" />
                   <div className={styles.bannerSpeakers} aria-hidden="true">
                     {previewSpeakers.slice(0, 3).map((speaker, idx) => (

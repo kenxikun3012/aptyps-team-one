@@ -2,12 +2,13 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Globe, LockKeyhole, MessagesSquare, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Globe, ImagePlus, LockKeyhole, MessagesSquare, ShieldCheck, UserCheck, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { burmese } from "./atu/copy";
 import { useLanguage } from "./atu/shared";
 import { FeatureShell } from "./atu/feature-shell";
 import styles from "./community.module.css";
+import { uploadCommunityCover } from "@/lib/community-cover-upload";
 
 const categoryPresets = [
   { id: "general", en: "General", my: "အထွေထွေ" },
@@ -25,6 +26,7 @@ export function CreateDiscussionGroup() {
   const [category, setCategory] = useState("general");
   const [visibility, setVisibility] = useState<"public" | "private">("public");
   const [joinPolicy, setJoinPolicy] = useState<"open" | "approval" | "invite_only">("open");
+  const [coverImage, setCoverImage] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -53,6 +55,9 @@ export function CreateDiscussionGroup() {
         inviteTitle: "ဖိတ်ကြားမှသာ",
         inviteDesc: "ဖိတ်ကြားထားသူများသာ ပါဝင်နိုင်သည်။",
         rules: "အဖွဲ့စည်းကမ်းချက်များ",
+        coverImage: "အဖွဲ့ Cover ပုံ",
+        coverHint: "မထည့်လည်းရသည် · JPG, PNG, WebP, GIF (အများဆုံး 5MB)",
+        removeImage: "ပုံဖယ်ရန်",
         optional: "မထည့်လည်းရသည်",
         rulesPlaceholder: "ယဉ်ကျေးစွာ ဆွေးနွေးပါ၊ အကြောင်းအရာနှင့် ကိုက်ညီစွာ ပြောဆိုပါ...",
         note: "အဖွဲ့ဖန်တီးပြီးနောက်တွင်လည်း ဆက်တင်များကို အချိန်မရွေး ပြင်ဆင်နိုင်ပါသည်။",
@@ -85,6 +90,9 @@ export function CreateDiscussionGroup() {
         inviteTitle: "Invite only",
         inviteDesc: "Restricted to invited participants.",
         rules: "Group rules",
+        coverImage: "Group cover image",
+        coverHint: "Optional · JPG, PNG, WebP, or GIF up to 5MB",
+        removeImage: "Remove image",
         optional: "optional",
         rulesPlaceholder: "Be kind, stay on topic, and keep the space supportive…",
         note: "You can edit group details, rules, and member permissions anytime after creating.",
@@ -99,25 +107,29 @@ export function CreateDiscussionGroup() {
     setLoading(true);
     setError("");
     const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/groups", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        name: form.get("name"),
-        description: form.get("description"),
-        category: category.trim() || "general",
-        visibility,
-        joinPolicy,
-        rules: form.get("rules"),
-      }),
-    });
-    const data = await response.json().catch(() => ({}));
-    setLoading(false);
-    if (!response.ok) {
-      setError(data.error ?? copy.failed);
-      return;
+    try {
+      const coverImageKey = coverImage ? await uploadCommunityCover(coverImage, "group") : undefined;
+      const response = await fetch("/api/groups", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: form.get("name"),
+          description: form.get("description"),
+          category: category.trim() || "general",
+          visibility,
+          joinPolicy,
+          rules: form.get("rules"),
+          coverImageKey,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? copy.failed);
+      router.push(`/groups/${data.group.id}`);
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : copy.failed);
+    } finally {
+      setLoading(false);
     }
-    router.push(`/groups/${data.group.id}`);
   }
 
   return (
@@ -161,6 +173,25 @@ export function CreateDiscussionGroup() {
               {copy.description}
               <textarea name="description" maxLength={500} rows={3} placeholder={copy.descPlaceholder} />
             </label>
+
+            <div className={styles.field}>
+              <span>{copy.coverImage}</span>
+              <label className={styles.imageUpload}>
+                <ImagePlus size={18} />
+                <span>{coverImage?.name ?? copy.coverHint}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={(event) => setCoverImage(event.target.files?.[0] ?? null)}
+                />
+              </label>
+              {coverImage && (
+                <button type="button" className={styles.removeImage} onClick={() => setCoverImage(null)}>
+                  <X size={14} />
+                  {copy.removeImage}
+                </button>
+              )}
+            </div>
 
             <div className={styles.field}>
               <span>{copy.category}</span>

@@ -2,12 +2,13 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Globe, LockKeyhole, Mic2, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Globe, ImagePlus, LockKeyhole, Mic2, ShieldCheck, Sparkles, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { burmese } from "./atu/copy";
 import { useLanguage } from "./atu/shared";
 import { FeatureShell } from "./atu/feature-shell";
 import styles from "./community.module.css";
+import { uploadCommunityCover } from "@/lib/community-cover-upload";
 
 const roomCategories = [
   { id: "community", en: "Community", my: "အသိုင်းအဝိုင်း" },
@@ -50,6 +51,7 @@ export function CreateVoiceRoom() {
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("community");
   const [isPrivate, setIsPrivate] = useState(false);
+  const [coverImage, setCoverImage] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -65,6 +67,9 @@ export function CreateVoiceRoom() {
         namePlaceholder: "ဥပမာ - ကော်ဖီသောက်ရင်း စကားပြောကြမယ်",
         descLabel: "အကြောင်းအရာ ဖော်ပြချက်",
         descPlaceholder: "မည်သည့်အကြောင်းအရာကို ဆွေးနွေးကြမည်နည်း။",
+        coverImage: "အခန်း Cover ပုံ",
+        coverHint: "မထည့်လည်းရသည် · JPG, PNG, WebP, GIF (အများဆုံး 5MB)",
+        removeImage: "ပုံဖယ်ရန်",
         categoryLabel: "အမျိုးအစား",
         limitLabel: "အများဆုံး ပါဝင်နိုင်သူဦးရေ",
         privacyLabel: "အခန်းအမျိုးအစား",
@@ -89,6 +94,9 @@ export function CreateVoiceRoom() {
         namePlaceholder: "Career stories over coffee",
         descLabel: "Topic description",
         descPlaceholder: "What are we talking about?",
+        coverImage: "Room cover image",
+        coverHint: "Optional · JPG, PNG, WebP, or GIF up to 5MB",
+        removeImage: "Remove image",
         categoryLabel: "Category",
         limitLabel: "Participant limit",
         privacyLabel: "Room access",
@@ -108,24 +116,28 @@ export function CreateVoiceRoom() {
     setLoading(true);
     setError("");
     const form = new FormData(event.currentTarget);
-    const response = await fetch("/api/rooms", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        name: name.trim(),
-        description: description.trim(),
-        category: category.trim() || "community",
-        isPrivate,
-        maxParticipants: Number(form.get("maxParticipants") || 100),
-      }),
-    });
-    const data = await response.json().catch(() => ({}));
-    setLoading(false);
-    if (!response.ok) {
-      setError(data.error ?? copy.failed);
-      return;
+    try {
+      const coverImageKey = coverImage ? await uploadCommunityCover(coverImage, "room") : undefined;
+      const response = await fetch("/api/rooms", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          description: description.trim(),
+          category: category.trim() || "community",
+          isPrivate,
+          maxParticipants: Number(form.get("maxParticipants") || 100),
+          coverImageKey,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? copy.failed);
+      router.push(`/rooms/${data.room.id}`);
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : copy.failed);
+    } finally {
+      setLoading(false);
     }
-    router.push(`/rooms/${data.room.id}`);
   }
 
   return (
@@ -208,6 +220,25 @@ export function CreateVoiceRoom() {
                 placeholder={copy.descPlaceholder}
               />
             </label>
+
+            <div className={styles.field}>
+              <span>{copy.coverImage}</span>
+              <label className={styles.imageUpload}>
+                <ImagePlus size={18} />
+                <span>{coverImage?.name ?? copy.coverHint}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  onChange={(event) => setCoverImage(event.target.files?.[0] ?? null)}
+                />
+              </label>
+              {coverImage && (
+                <button type="button" className={styles.removeImage} onClick={() => setCoverImage(null)}>
+                  <X size={14} />
+                  {copy.removeImage}
+                </button>
+              )}
+            </div>
 
             <div className={styles.split}>
               <div className={styles.field}>

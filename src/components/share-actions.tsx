@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 import { Check, Copy, Share2 } from "lucide-react";
+import { burmese } from "./atu/copy";
+import { useLanguage } from "./atu/shared";
 
 export function ShareActions({ title, code }: { title: string; code?: string }) {
+  const t = useLanguage();
+  const my = t === burmese;
   const [copied, setCopied] = useState<"link" | "code" | null>(null);
   const [error, setError] = useState("");
   async function copy(value: string, kind: "link" | "code") {
@@ -23,7 +27,7 @@ export function ShareActions({ title, code }: { title: string; code?: string }) 
       setCopied(kind);
       window.setTimeout(() => setCopied(null), 1800);
     } catch {
-      setError("Unable to copy. Please copy the link manually.");
+      setError(my ? "ကူးယူ၍မရပါ။" : "Unable to copy. Please copy the link manually.");
     }
   }
   async function share() {
@@ -38,10 +42,39 @@ export function ShareActions({ title, code }: { title: string; code?: string }) 
     }
     await copy(url, "link");
   }
-  return <div className="flex flex-wrap items-center gap-2" aria-label="Share options">
-    <button type="button" onClick={() => void share()} className="inline-flex items-center gap-2 rounded-full border border-[var(--edge)] bg-[var(--field)] px-4 py-2 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--tint)]"><Share2 size={15} />Share</button>
-    <button type="button" onClick={() => void copy(window.location.href, "link")} className="inline-flex items-center gap-2 rounded-full border border-[var(--edge)] bg-[var(--field)] px-4 py-2 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--tint)]">{copied === "link" ? <Check size={15} /> : <Copy size={15} />} {copied === "link" ? "Copied" : "Copy link"}</button>
-    {code && <button type="button" onClick={() => void copy(code, "code")} className="inline-flex items-center gap-2 rounded-full border border-[var(--edge)] bg-[var(--field)] px-4 py-2 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--tint)]">{copied === "code" ? <Check size={15} /> : <Copy size={15} />} {copied === "code" ? "Code copied" : "Copy code"}</button>}
-    {error && <span role="status" className="text-xs text-rose-600">{error}</span>}
-  </div>;
+  return (
+    <div className="flex flex-wrap items-center gap-2" aria-label="Share options">
+      <button
+        type="button"
+        onClick={() => void share()}
+        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--edge)] bg-[var(--field)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--tint)]"
+      >
+        <Share2 size={14} />
+        {my ? "မျှဝေရန်" : "Share"}
+      </button>
+      <button
+        type="button"
+        onClick={() => void copy(window.location.href, "link")}
+        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--edge)] bg-[var(--field)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--tint)]"
+      >
+        {copied === "link" ? <Check size={14} /> : <Copy size={14} />}
+        {copied === "link" ? (my ? "ကူးယူပြီး" : "Copied") : (my ? "လင့်ခ်ကူးရန်" : "Copy link")}
+      </button>
+      {code && (
+        <button
+          type="button"
+          onClick={() => void copy(code, "code")}
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[var(--edge)] bg-[var(--field)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--tint)]"
+        >
+          {copied === "code" ? <Check size={14} /> : <Copy size={14} />}
+          {copied === "code" ? (my ? "ကုဒ်ကူးပြီး" : "Code copied") : (my ? "ကုဒ်ကူးရန်" : "Copy code")}
+        </button>
+      )}
+      {error && (
+        <span role="status" className="text-xs text-[var(--alert)]">
+          {error}
+        </span>
+      )}
+    </div>
+  );
 }

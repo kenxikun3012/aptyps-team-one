@@ -22,12 +22,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!participant) return NextResponse.json({ error: "Participant not found" }, { status: 404 });
   if (participant.role === "host") return badRequest("The host cannot be changed.");
   const isSelfMuteAction = parsed.data.action === "mute" || parsed.data.action === "unmute";
-  if (room.hostId !== auth.user.id && !(isSelfMuteAction && participant.userId === auth.user.id)) {
+  const isSelfDemoteAction = parsed.data.action === "demote" && participant.userId === auth.user.id;
+  if (room.hostId !== auth.user.id && !(isSelfMuteAction && participant.userId === auth.user.id) && !isSelfDemoteAction) {
     return forbidden("Only the host can manage participants.");
   }
-  if (!isSelfMuteAction && room.hostId !== auth.user.id) return forbidden("Only the host can manage participants.");
+  if (!isSelfMuteAction && !isSelfDemoteAction && room.hostId !== auth.user.id) return forbidden("Only the host can manage participants.");
   const role = parsed.data.action === "promote" ? "speaker" : parsed.data.action === "demote" ? "listener" : participant.role;
-  const isMuted = parsed.data.action === "mute" ? true : parsed.data.action === "unmute" ? false : participant.isMuted;
+  const isMuted = parsed.data.action === "mute" ? true : parsed.data.action === "unmute" ? false : parsed.data.action === "demote" ? true : participant.isMuted;
   const [updated] = await getDb().update(roomParticipants).set({ role, isMuted, lastSeenAt: new Date() }).where(eq(roomParticipants.id, participantId)).returning();
   return NextResponse.json({ participant: updated });
 }

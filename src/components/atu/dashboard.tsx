@@ -212,7 +212,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
                     aria-selected={communityTab === id}
                     aria-controls="community-panel"
                     tabIndex={communityTab === id ? 0 : -1}
-                    onClick={() => setCommunityTab(id)}
+                    onClick={() => id === "voice" ? router.push("/rooms") : id === "groups" ? router.push("/groups") : setCommunityTab(id)}
                   >
                     <Icon size={18} />{t[key]}
                   </button>

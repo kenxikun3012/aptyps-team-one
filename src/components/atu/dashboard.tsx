@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -47,14 +47,24 @@ export default function Dashboard({ initial = "home", member }: Props) {
   const [viewedProfile, setViewedProfile] = useState<string | null>(null);
   const current = screen === "lesson" ? "academy" : viewedProfile ? "community" : screen;
 
-  function visit(id: Screen) {
+  const visit = useCallback((id: Screen) => {
     setViewedProfile(null);
     setScreen(id);
     if (id !== "academy") setAcademyFocusCourseId(undefined);
     setQuery("");
     content.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
-  }
+  }, []);
+
+  useEffect(() => {
+    function navigate(event: Event) {
+      const id = (event as CustomEvent<string>).detail;
+      const target = id === "lesson" || id === "profile" ? id : sections.find(section => section === id);
+      if (target) visit(target);
+    }
+    window.addEventListener("bestie-navigate", navigate);
+    return () => window.removeEventListener("bestie-navigate", navigate);
+  }, [visit]);
 
   const openProfile: OpenProfile = author => {
     visit("profile");

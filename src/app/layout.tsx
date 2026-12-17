@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/noto-sans-myanmar";
+import BestieWidget from "@/components/atu/bestie/bestie-widget";
 import "./globals.css";
 import "./atu.css";
 
@@ -22,7 +23,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           } catch {}
         ` }} />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <BestieWidget />
+      </body>
     </html>
   );
 }

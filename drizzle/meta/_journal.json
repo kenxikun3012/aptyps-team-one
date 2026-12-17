@@ -36,6 +36,13 @@
       "when": 1797517229536,
       "tag": "0004_gifted_nightcrawler",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797530719272,
+      "tag": "0005_bestie",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Globe, Moon, Sun, Users, BookOpen, BriefcaseBusiness, House, FolderOpen } from "lucide-react";
+import { Globe, Moon, Sun, Users, BookOpen, BriefcaseBusiness, House } from "lucide-react";
 import studyPhoto from "../../../public/study-together.jpg";
 import { burmese, english } from "./copy";
 
@@ -87,7 +87,7 @@ export function Brand() {
 
 export const icons = {
   home: House, community: Users, academy: BookOpen,
-  opportunities: BriefcaseBusiness, portfolio: FolderOpen,
+  opportunities: BriefcaseBusiness,
 };
 
 export function StudyPhoto() {

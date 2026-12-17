@@ -1,4 +1,4 @@
-# Atu Hlun
+# Atu Hlan
 
 <!-- impeccable:product-schema 1 -->
 
@@ -27,4 +27,4 @@ The draft opens in English with a Burmese switch. Support keyboard use, strong c
 
 ## Evidence on Hand
 
-See spec.md for planned functionality and the Thandar demo journey. The supplied UI direction guides the landing page and learner home. Use placeholders pending real assets. Keep examples distinct from learner records.
+See spec.md for planned functionality and the Thandar demo journey. The supplied UI direction guides the landing page and learner home. Use real, licensed photographs for demo content. Keep examples distinct from learner records.

@@ -5,21 +5,31 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft, ArrowRight, Bell, Bookmark, Check, ChevronRight, Coffee,
-  FolderOpen, LogOut, PlayCircle, Search, UserRound,
+  FolderOpen, LogOut, MessageCircle, MessagesSquare, Mic, PanelLeftClose,
+  PanelLeftOpen, PlayCircle, Search, UserRound,
 } from "lucide-react";
 import { sections, type Screen } from "./copy";
-import { Brand, Language, PhotoSlot, Progress, icons, useLanguage } from "./shared";
+import { Brand, CourseCover, Language, StudyPhoto, ThemeToggle, Progress, icons, useLanguage } from "./shared";
 
 type Props = {
   initial?: Screen;
   member?: { name?: string | null };
 };
 
+const communityTabs = [
+  { id: "posts", key: "posts", Icon: MessageCircle },
+  { id: "groups", key: "discussionGroups", Icon: MessagesSquare },
+  { id: "voice", key: "voiceRooms", Icon: Mic },
+] as const;
+type CommunityTab = (typeof communityTabs)[number]["id"];
+
 export default function Dashboard({ initial = "home", member }: Props) {
   const t = useLanguage();
   const router = useRouter();
   const name = member ? member.name || t.profile : t.learner;
   const [screen, setScreen] = useState(initial);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [communityTab, setCommunityTab] = useState<CommunityTab>("posts");
   const [query, setQuery] = useState("");
   const [finished, setFinished] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -62,8 +72,8 @@ export default function Dashboard({ initial = "home", member }: Props) {
   }
 
   return (
-    <div className="atu learner">
-      <aside className="rail">
+    <div className={`atu learner${sidebarOpen ? "" : " rail-collapsed"}`}>
+      <aside id="sidebar" className="rail">
         <Brand />
         <nav aria-label={t.menu}>
           {sections.map(id => {
@@ -79,6 +89,15 @@ export default function Dashboard({ initial = "home", member }: Props) {
       </aside>
       <div className="workspace">
         <header>
+          <button
+            className="sidebar-toggle"
+            aria-label={sidebarOpen ? t.hideSidebar : t.showSidebar}
+            aria-controls="sidebar"
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+          >
+            {sidebarOpen ? <PanelLeftClose size={21} /> : <PanelLeftOpen size={21} />}
+          </button>
           <Brand />
           <div className="search" onBlur={e => {
             if (!e.currentTarget.contains(e.relatedTarget)) setQuery("");
@@ -98,37 +117,40 @@ export default function Dashboard({ initial = "home", member }: Props) {
             )}
           </div>
           <Language />
+          <ThemeToggle />
           <button aria-label={t.notifications} onClick={() => visit("notifications")}><Bell size={21} /></button>
           <button className="avatar" aria-label={t.profile} onClick={() => visit("profile")}><UserRound size={21} /></button>
         </header>
         <main ref={content} tabIndex={-1}>
-          <div className="title-line">
-            {screen !== "home" && <button className="back" onClick={() => visit("home")} aria-label={t.back}><ArrowLeft /></button>}
-            <h1>{screen === "home" ? t.greeting(name) : screen === "community" ? t.room : t[screen]}</h1>
-            <small>{t.demo}</small>
-          </div>
+          {screen !== "community" && (
+            <div className="title-line">
+              {screen !== "home" && <button className="back" onClick={() => visit("home")} aria-label={t.back}><ArrowLeft /></button>}
+              <h1>{screen === "home" ? t.greeting(name) : t[screen]}</h1>
+              <small>{t.demo}</small>
+            </div>
+          )}
           {screen === "home" ? (
             <>
               <p className="status">{t.course} · {t.progress(finished ? 6 : 5)}</p>
-              <section className="feature">
+              <section className="feature glass">
                 <div>
                   <h2>{t.hero} <em>{t.accent}</em></h2>
                   <button className="primary" onClick={() => visit("academy")}>{t.browse}<ArrowRight size={18} /></button>
                 </div>
-                <PhotoSlot label={t.featured} />
+                <StudyPhoto />
               </section>
               <section className="shortcuts" aria-label={t.shortcuts}>
                 {shortcuts.map(({ id, label, Icon }) => (
-                  <button key={id} className={id} onClick={() => visit(id)}>
-                    <Icon />{label}<ChevronRight size={17} />
+                  <button key={id} className="glass" onClick={() => visit(id)}>
+                    <span className={`app-icon ${id}`}><Icon size={21} /></span>{label}<ChevronRight size={17} />
                   </button>
                 ))}
               </section>
             </>
           ) : null}
           {(screen === "academy" || screen === "home") && (
-            <section className="course-row">
-              <PhotoSlot label={t.course} />
+            <section className="course-row glass">
+              <CourseCover />
               <div>
                 <h2>{t.course}</h2>
                 {screen === "academy" && <><p>{t.teacher}</p><p>{t.match}</p></>}
@@ -138,8 +160,11 @@ export default function Dashboard({ initial = "home", member }: Props) {
             </section>
           )}
           {screen === "lesson" && (
-            <section className="detail">
-              <p>{t.course} · {t.next}</p>
+            <section className="glass detail">
+              <div>
+                <strong>{!member && <>{t.sample} · </>}{t.course} · {t.next}</strong>
+                <p>{t.teacher}</p>
+              </div>
               <p>{t.practice}</p>
               <Progress finished={finished} />
               {finished ? (
@@ -151,24 +176,75 @@ export default function Dashboard({ initial = "home", member }: Props) {
             </section>
           )}
           {screen === "community" && (
-            <section className="detail cafe">
-              <strong><UserRound size={18} />{t.author}</strong>
-              <h2>{t.chat}</h2>
-              <p>{t.advice}</p>
-              <form onSubmit={e => {
-                e.preventDefault();
-                setReply(String(new FormData(e.currentTarget).get("reply")).trim());
-              }}>
-                <label><input type="checkbox" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} />{t.anonymous}</label>
-                <strong aria-live="polite"><UserRound size={18} />{anonymous ? t.author : name}</strong>
-                <textarea required name="reply" placeholder={t.message} aria-label={t.message} />
-                <button className="primary">{t.post}</button>
-              </form>
-              {reply && <p role="status"><b>{anonymous ? t.author : name}</b> · {reply}</p>}
+            <section className="community-view" aria-labelledby="community-title">
+              <h1 id="community-title">{t.community}</h1>
+              <div
+                className="community-tabs"
+                role="tablist"
+                aria-label={t.communityTabs}
+                onKeyDown={e => {
+                  const index = communityTabs.findIndex(tab => tab.id === communityTab);
+                  const last = communityTabs.length - 1;
+                  const next =
+                    e.key === "ArrowRight" ? (index + 1) % communityTabs.length :
+                    e.key === "ArrowLeft" ? (index - 1 + communityTabs.length) % communityTabs.length :
+                    e.key === "Home" ? 0 :
+                    e.key === "End" ? last : null;
+                  if (next === null) return;
+                  e.preventDefault();
+                  const id = communityTabs[next].id;
+                  setCommunityTab(id);
+                  document.getElementById(`community-tab-${id}`)?.focus();
+                }}
+              >
+                {communityTabs.map(({ id, key, Icon }) => (
+                  <button
+                    key={id}
+                    id={`community-tab-${id}`}
+                    role="tab"
+                    aria-selected={communityTab === id}
+                    aria-controls="community-panel"
+                    tabIndex={communityTab === id ? 0 : -1}
+                    onClick={() => setCommunityTab(id)}
+                  >
+                    <Icon size={18} />{t[key]}
+                  </button>
+                ))}
+              </div>
+              <div className="glass detail community-panel" id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${communityTab}`}>
+                {communityTab === "posts" && (
+                  <>
+                    <strong><UserRound size={18} />{t.author}</strong>
+                    <h2>{t.chat}</h2>
+                    <p>{t.advice}</p>
+                    <form onSubmit={e => {
+                      e.preventDefault();
+                      setReply(String(new FormData(e.currentTarget).get("reply")).trim());
+                    }}>
+                      <label><input type="checkbox" checked={anonymous} onChange={e => setAnonymous(e.target.checked)} />{t.anonymous}</label>
+                      <strong aria-live="polite"><UserRound size={18} />{anonymous ? t.author : name}</strong>
+                      <textarea required name="reply" placeholder={t.message} aria-label={t.message} />
+                      <button className="primary">{t.post}</button>
+                    </form>
+                    {reply && <p role="status"><b>{anonymous ? t.author : name}</b> · {reply}</p>}
+                  </>
+                )}
+                {communityTab === "groups" && (
+                  <ul className="community-rooms">
+                    {t.communityRooms.map(room => <li key={room}><MessagesSquare size={18} />{room}</li>)}
+                  </ul>
+                )}
+                {communityTab === "voice" && (
+                  <div className="voice-empty">
+                    <Mic size={22} />
+                    <p>{t.voiceEmpty}</p>
+                  </div>
+                )}
+              </div>
             </section>
           )}
           {screen === "portfolio" && (
-            <section className="detail">
+            <section className="glass detail">
               <h2>{name}</h2>
               <ul aria-live="polite">
                 {[t.work, ...projects].map((project, i) => <li key={i}><FolderOpen size={19} />{project}</li>)}
@@ -187,7 +263,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
             </section>
           )}
           {screen === "opportunities" && (
-            <section className="detail">
+            <section className="glass detail">
               <h2>{t.listing}</h2>
               <p>{t.detail}</p><p>{t.skills}</p>
               <button className="primary" aria-pressed={saved} onClick={() => setSaved(!saved)}>
@@ -197,7 +273,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
           )}
           {screen === "notifications" && <p className="status">{t.noUpdates}</p>}
           {screen === "profile" && (
-            <section className="detail">
+            <section className="glass detail">
               <h2>{name}</h2>
               <button className="primary" onClick={() => visit("portfolio")}>{t.edit}</button>
               {member && <button onClick={signOut}><LogOut size={18} />{t.signOut}</button>}

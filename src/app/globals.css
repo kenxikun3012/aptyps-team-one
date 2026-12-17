@@ -1,16 +1,65 @@
 @import "tailwindcss";
 
 :root {
-  --background: #fbfcfd;
-  --foreground: #142d4e;
+  color-scheme: light;
+  --background: #ecf4ff;
+  --ink: #081d43;
+  --muted: #344d70;
+  --accent: #125bc2;
+  --action: #092758;
+  --action-hover: #093c85;
+  --on-action: white;
+  --line: #153e701c;
+  --edge: #123d7336;
+  --field: #ffffff82;
+  --panel: #fff;
+  --tint: #d8eaff;
+  --sky: #fcfdff;
+  --haze: #ccdeff;
+  --glow: #90c5ff70;
+  --header: #ffffff79;
+  --glass: linear-gradient(123deg, #ffffff82, #ffffff35 64%, #f5fbff60);
+  --rim: #ffffffc9;
+  --reflection: #ffffffcd;
+  --glint: #ffffff80;
+  --shadow: inset 0 1px 1px var(--reflection), inset 1px 0 2px #ffffff52,
+    inset 0 -1px 2px #497dbe26, 0 3px 6px #114a8b08, 0 15px 42px #16477915;
+  --alert: #942538;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #06142d;
+  --ink: #f7fbff;
+  --muted: #d1e0f5;
+  --accent: #92c7ff;
+  --action: #f3f8ff;
+  --action-hover: #d6e9ff;
+  --on-action: #0b244e;
+  --line: #b5cfff2e;
+  --edge: #b6ceef61;
+  --field: #07173187;
+  --panel: #102340;
+  --tint: #234774;
+  --sky: #071328;
+  --haze: #112e60;
+  --glow: #1752ac69;
+  --header: #12244593;
+  --glass: linear-gradient(125deg, #95c5ff30, #08215438 65%, #638bcd24);
+  --rim: #c5e1ff4d;
+  --reflection: #ddecff4d;
+  --glint: #bddeff36;
+  --shadow: inset 0 1px 1px var(--reflection), inset 1px 0 2px #a0cbff17,
+    inset 0 -1px 2px #0b1b434a, 0 12px 35px #02091633;
+  --alert: #ffb5bb;
 }
 
 @theme inline {
   --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: "Inter Variable", "Noto Sans Myanmar Variable", sans-serif;
+  --color-foreground: var(--ink);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter Variable", "Noto Sans Myanmar Variable", sans-serif;
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { background: var(--background); color: var(--foreground); font-family: "Inter Variable", "Noto Sans Myanmar Variable", sans-serif; }
+body { background: var(--background); color: var(--ink); font-family: var(--font-sans); }
+::selection { background: var(--tint); color: var(--ink); }

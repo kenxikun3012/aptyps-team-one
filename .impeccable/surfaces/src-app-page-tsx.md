@@ -13,12 +13,12 @@ Persuade. Show a first-time visitor how a familiar skill leads into a course, di
 
 THESIS. Pair the invitation with a lesson a visitor can actually explore.
 
-OWN-WORLD. Warm cream paper, plum flower wordmark, a brown full stop, editorial serif with an italic reply, and lavender course material.
+OWN-WORLD. Navy and white, a book emblem, bold sans-serif invitation and translucent panels. Light and dark palettes share the same hierarchy.
 
 STORY. Join, sign in, or step into Thandar’s example dashboard. The course preview is the doorway to the example lesson.
 
-FIRST VIEWPORT. White navigation above a broad cream opening. The two-line invitation, readable explanation and join action lead on the left. A deck of sample course material with a lavender cover placeholder sits opposite. Text leads on mobile.
+FIRST VIEWPORT. The invitation and actions sit beside a photograph of two women studying. A glass lesson preview sits over the lower edge of the photograph. Glass cards link to Academy, Community and Opportunities. Stack the photo after the actions on phones.
 
-FORM. User-supplied editorial direction, code first with placeholders. Review reference seed:879daa74d621ffab (index 5). The supplied direction takes precedence.
+FORM. Keep text and controls in code. Photo credits are described in DESIGN.md.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

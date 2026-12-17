@@ -45,6 +45,10 @@
 }
 
 @media (max-width: 940px) {
+  .shell :global(.rail nav) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .navLink {
     flex-direction: column;
     justify-content: center;

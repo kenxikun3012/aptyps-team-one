@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { and, desc, eq, or } from "drizzle-orm";
+import { and, desc, eq, ilike, or } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { roomParticipants, voiceRooms } from "@/db/schema";
+import { resolveDisplayNames } from "@/lib/member-names";
 import { badRequest, requireAuthenticatedUser, uidForUser } from "@/lib/voice-rooms";
 
 const createRoomSchema = z.object({
@@ -13,29 +14,42 @@ const createRoomSchema = z.object({
   maxParticipants: z.number().int().min(2).max(1000).default(100),
 });
 
-export async function GET() {
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const query = searchParams.get("q")?.trim();
+  const category = searchParams.get("category")?.trim();
   const user = await requireAuthenticatedUser();
   const visibility = "response" in user
     ? eq(voiceRooms.isPrivate, false)
     : or(eq(voiceRooms.isPrivate, false), eq(voiceRooms.hostId, user.user.id));
+  const filters = [eq(voiceRooms.status, "live"), visibility];
+  if (category && category.toLowerCase() !== "all") filters.push(eq(voiceRooms.category, category));
+  if (query) filters.push(or(ilike(voiceRooms.name, `%${query}%`), ilike(voiceRooms.description, `%${query}%`), ilike(voiceRooms.category, `%${query}%`))!);
+
   const rooms = await getDb().select({
     id: voiceRooms.id,
     name: voiceRooms.name,
     description: voiceRooms.description,
     hostId: voiceRooms.hostId,
+    groupId: voiceRooms.groupId,
     category: voiceRooms.category,
     status: voiceRooms.status,
     isPrivate: voiceRooms.isPrivate,
     maxParticipants: voiceRooms.maxParticipants,
     createdAt: voiceRooms.createdAt,
-  }).from(voiceRooms).where(and(eq(voiceRooms.status, "live"), visibility)).orderBy(desc(voiceRooms.createdAt));
+  }).from(voiceRooms).where(and(...filters)).orderBy(desc(voiceRooms.createdAt));
 
+  const hostNames = await resolveDisplayNames(rooms.map((room) => room.hostId));
   const counts = await Promise.all(rooms.map(async (room) => {
-    const participants = await getDb().select({ role: roomParticipants.role })
+    const participants = await getDb().select({ role: roomParticipants.role, userId: roomParticipants.userId })
       .from(roomParticipants).where(eq(roomParticipants.roomId, room.id));
+    const speakerIds = participants.filter((p) => p.role !== "listener").map((p) => p.userId);
+    const speakerNamesMap = await resolveDisplayNames(speakerIds.slice(0, 4));
     return {
       ...room,
-      speakers: participants.filter((participant) => participant.role !== "listener").length,
+      hostName: hostNames[room.hostId] ?? "Host",
+      speakerNames: speakerIds.slice(0, 4).map((id) => speakerNamesMap[id] ?? "Speaker"),
+      speakers: speakerIds.length,
       listeners: participants.filter((participant) => participant.role === "listener").length,
     };
   }));

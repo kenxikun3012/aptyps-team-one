@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { discussionGroups } from "@/db/schema";
+import { discussionGroupMembers, discussionGroups } from "@/db/schema";
 import { getGroup, groupError, groupIdSchema, requireGroupMember } from "@/lib/discussion-groups";
+import { resolveDisplayNames } from "@/lib/member-names";
 import { requireAuthenticatedUser } from "@/lib/voice-rooms";
 
 const updateSchema = z.object({
@@ -20,14 +21,25 @@ export async function GET(_request: Request, { params }: { params: Promise<{ gro
   if (!groupIdSchema.safeParse(groupId).success) return groupError("Invalid group ID", 400);
   const group = await getGroup(groupId);
   if (!group) return groupError("Group not found", 404);
+  const [{ count }] = await getDb()
+    .select({ count: sql<number>`count(*)::int` })
+    .from(discussionGroupMembers)
+    .where(and(eq(discussionGroupMembers.groupId, groupId), eq(discussionGroupMembers.status, "active")));
+  const ownerNames = await resolveDisplayNames([group.ownerId]);
+  const enrichedGroup = { ...group, memberCount: count ?? 1, ownerName: ownerNames[group.ownerId] ?? "Member" };
+
   const auth = await requireAuthenticatedUser();
   if ("response" in auth) {
     if (group.visibility === "private") return groupError("Group not found", 404);
-    return NextResponse.json({ group });
+    return NextResponse.json({ group: enrichedGroup, membership: null, currentUserId: null });
   }
   const access = await requireGroupMember(groupId);
   if ("response" in access && group.visibility === "private") return groupError("Group not found", 404);
-  return NextResponse.json({ group, membership: "membership" in access ? access.membership : null });
+  return NextResponse.json({
+    group: enrichedGroup,
+    membership: "membership" in access ? access.membership : null,
+    currentUserId: auth.user.id,
+  });
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ groupId: string }> }) {

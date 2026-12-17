@@ -1,4 +1,4 @@
-export const sections = ["home", "community", "academy", "opportunities", "portfolio"] as const;
+export const sections = ["home", "community", "academy", "opportunities"] as const;
 export type Section = (typeof sections)[number];
 export type Screen = Section | "lesson" | "notifications" | "profile";
 
@@ -20,7 +20,6 @@ export const english = {
   community: "Community",
   academy: "Academy",
   opportunities: "Opportunities",
-  portfolio: "My portfolio",
   topics: {
     community: "Meet other women, ask questions, and share what you’ve learned.",
     academy: "Build skills with expert-led courses and hands-on projects.",
@@ -38,7 +37,6 @@ export const english = {
   shortcuts: "Quick actions",
   resume: "Continue learning",
   cafe: "Join Her Café",
-  update: "Update portfolio",
   search: "Search courses, rooms, and work",
   noResults: "No matches. Try the course title or a section name.",
   profile: "Profile",
@@ -63,10 +61,6 @@ export const english = {
   practice: "Set your dish near a window. Take one photo from above and one from the side. Which angle shows the texture best?",
   complete: "Mark lesson complete",
   done: "Course complete",
-  addPhoto: "Add a work sample",
-  title: "Project title",
-  save: "Add to portfolio",
-  work: "Weekend lunch menu",
   room: "Her Café",
   chat: "How do you photograph hot food before it cools down?",
   anonymous: "Show as anonymous",
@@ -79,7 +73,6 @@ export const english = {
   skills: "Food photography · One morning a week",
   bookmark: "Save opportunity",
   saved: "Saved",
-  edit: "View portfolio",
   signOut: "Sign out",
   signOutError: "Couldn’t sign out. Please try again.",
   back: "Back",
@@ -103,7 +96,6 @@ export const burmese: typeof english = {
   community: "အသိုင်းအဝိုင်း",
   academy: "သင်တန်းများ",
   opportunities: "အခွင့်အလမ်း",
-  portfolio: "လက်ရာများ",
   topics: {
     community: "Her Café မှာ မေးခွန်းတွေမေးပြီး အောင်မြင်မှုနဲ့ အခက်အခဲတွေကို မျှဝေပါ။",
     academy: "ပညာရှင်တွေဆီက သင်ယူပြီး လက်တွေ့လုပ်ငန်းတွေမှာ အသုံးချပါ။",
@@ -121,7 +113,6 @@ export const burmese: typeof english = {
   shortcuts: "အမြန်လုပ်ဆောင်ရန်",
   resume: "ဆက်လေ့လာမယ်",
   cafe: "Her Café သို့ ဝင်မယ်",
-  update: "လက်ရာတွေ ထည့်မယ်",
   search: "သင်တန်း၊ ဆွေးနွေးခန်းနဲ့ အလုပ် ရှာရန်",
   noResults: "ရှာမတွေ့ပါ။ သင်တန်းခေါင်းစဉ် သို့မဟုတ် ကဏ္ဍအမည်နဲ့ ရှာကြည့်ပါ။",
   profile: "ကိုယ်ရေးအချက်အလက်",
@@ -146,10 +137,6 @@ export const burmese: typeof english = {
   practice: "ဟင်းပွဲကို ပြတင်းပေါက်နားမှာ ထားပါ။ အပေါ်ကတစ်ပုံ၊ ဘေးကတစ်ပုံ ရိုက်ပါ။ ဘယ်ထောင့်က ရိုက်ရင် ဟင်းရဲ့ အသွင်အပြင်ကို ပိုမြင်ရလဲ။",
   complete: "သင်ခန်းစာ ပြီးပါပြီ",
   done: "သင်တန်း ပြီးပါပြီ",
-  addPhoto: "လက်ရာ ထည့်မယ်",
-  title: "လက်ရာအမည်",
-  save: "လက်ရာ စုစည်းမှုထဲ ထည့်မယ်",
-  work: "စနေ၊ တနင်္ဂနွေ နေ့လယ်စာ မီနူး",
   room: "Her Café",
   chat: "ဟင်းပွဲ မအေးခင် ဓာတ်ပုံကို ဘယ်လိုရိုက်ကြလဲ။",
   anonymous: "အမည်မဖော်ဘဲ ပြမယ်",
@@ -162,7 +149,6 @@ export const burmese: typeof english = {
   skills: "အစားအသောက်ဓာတ်ပုံ · တစ်ပတ် တစ်မနက်",
   bookmark: "အခွင့်အလမ်း သိမ်းမယ်",
   saved: "သိမ်းပြီးပါပြီ",
-  edit: "လက်ရာတွေ ကြည့်မယ်",
   signOut: "အကောင့်ထွက်မယ်",
   signOutError: "အကောင့်ထွက်လို့ မရပါ။ ထပ်ကြိုးစားပါ။",
   back: "နောက်သို့",

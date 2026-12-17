@@ -4,16 +4,19 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft, ArrowRight, Bell, Bookmark, Check, ChevronRight, Coffee,
-  FolderOpen, LogOut, MessageCircle, MessagesSquare, Mic, PanelLeftClose,
+  ArrowLeft, ArrowRight, Bell, Check, ChevronRight, Coffee,
+  MessageCircle, MessagesSquare, Mic, PanelLeftClose,
   PanelLeftOpen, PlayCircle, Search, UserRound,
 } from "lucide-react";
 import { sections, type Screen } from "./copy";
 import { Brand, CourseCover, Language, StudyPhoto, ThemeToggle, Progress, icons, useLanguage } from "./shared";
+import AcademyHome from "./academy/academy-home";
+import AcademyProfile from "./profile/academy-profile";
+import OpportunitiesHome from "./opportunities/opportunities-home";
 
 type Props = {
   initial?: Screen;
-  member?: { name?: string | null };
+  member?: { id?: string; name?: string | null };
 };
 
 const communityTabs = [
@@ -32,16 +35,16 @@ export default function Dashboard({ initial = "home", member }: Props) {
   const [communityTab, setCommunityTab] = useState<CommunityTab>("posts");
   const [query, setQuery] = useState("");
   const [finished, setFinished] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [projects, setProjects] = useState<string[]>([]);
   const [anonymous, setAnonymous] = useState(false);
   const [reply, setReply] = useState("");
   const [error, setError] = useState(false);
+  const [academyFocusCourseId, setAcademyFocusCourseId] = useState<string | undefined>();
   const content = useRef<HTMLElement>(null);
   const current = screen === "lesson" ? "academy" : screen;
 
   function visit(id: Screen) {
     setScreen(id);
+    if (id !== "academy") setAcademyFocusCourseId(undefined);
     setQuery("");
     content.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -50,7 +53,6 @@ export default function Dashboard({ initial = "home", member }: Props) {
   const shortcuts = [
     { id: "lesson", label: finished ? t.done : t.resume, Icon: finished ? Check : PlayCircle },
     { id: "community", label: t.cafe, Icon: Coffee },
-    { id: "portfolio", label: t.update, Icon: FolderOpen },
   ] as const;
   const results = [
     { id: "lesson", label: t.course },
@@ -122,7 +124,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
           <button className="avatar" aria-label={t.profile} onClick={() => visit("profile")}><UserRound size={21} /></button>
         </header>
         <main ref={content} tabIndex={-1}>
-          {screen !== "community" && (
+          {screen !== "community" && screen !== "academy" && screen !== "profile" && (
             <div className="title-line">
               {screen !== "home" && <button className="back" onClick={() => visit("home")} aria-label={t.back}><ArrowLeft /></button>}
               <h1>{screen === "home" ? t.greeting(name) : t[screen]}</h1>
@@ -148,12 +150,12 @@ export default function Dashboard({ initial = "home", member }: Props) {
               </section>
             </>
           ) : null}
-          {(screen === "academy" || screen === "home") && (
+          {screen === "academy" ? <AcademyHome userId={member?.id} focusCourseId={academyFocusCourseId} /> : null}
+          {screen === "home" && (
             <section className="course-row glass">
               <CourseCover />
               <div>
                 <h2>{t.course}</h2>
-                {screen === "academy" && <><p>{t.teacher}</p><p>{t.match}</p></>}
                 <Progress finished={finished} />
               </div>
               <button className="secondary" onClick={() => visit("lesson")}>{t.next}<ArrowRight size={17} /></button>
@@ -168,10 +170,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
               <p>{t.practice}</p>
               <Progress finished={finished} />
               {finished ? (
-                <>
-                  <strong role="status"><Check size={19} />{t.done}</strong>
-                  <button className="primary" onClick={() => visit("portfolio")}>{t.addPhoto}<ArrowRight size={18} /></button>
-                </>
+                <strong role="status"><Check size={19} />{t.done}</strong>
               ) : <button className="primary" onClick={() => setFinished(true)}>{t.complete}<Check size={18} /></button>}
             </section>
           )}
@@ -243,45 +242,12 @@ export default function Dashboard({ initial = "home", member }: Props) {
               </div>
             </section>
           )}
-          {screen === "portfolio" && (
-            <section className="glass detail">
-              <h2>{name}</h2>
-              <ul aria-live="polite">
-                {[t.work, ...projects].map((project, i) => <li key={i}><FolderOpen size={19} />{project}</li>)}
-              </ul>
-              <form onSubmit={e => {
-                e.preventDefault();
-                const title = String(new FormData(e.currentTarget).get("title")).trim();
-                if (!title) return;
-                setProjects([...projects, title]);
-                e.currentTarget.reset();
-              }}>
-                <label htmlFor="title">{t.title}</label>
-                <input id="title" name="title" required pattern=".*\S.*" maxLength={100} />
-                <button className="primary">{t.save}</button>
-              </form>
-            </section>
-          )}
-          {screen === "opportunities" && (
-            <section className="glass detail">
-              <h2>{t.listing}</h2>
-              <p>{t.detail}</p><p>{t.skills}</p>
-              <button className="primary" aria-pressed={saved} onClick={() => setSaved(!saved)}>
-                {saved ? <Check size={18} /> : <Bookmark size={18} />}{saved ? t.saved : t.bookmark}
-              </button>
-            </section>
-          )}
+          {screen === "opportunities" && <OpportunitiesHome userId={member?.id} initialName={name} />}
           {screen === "notifications" && <p className="status">{t.noUpdates}</p>}
           {screen === "profile" && (
-            <section className="glass detail">
-              <h2>{name}</h2>
-              <button className="primary" onClick={() => visit("portfolio")}>{t.edit}</button>
-              {member && <button onClick={signOut}><LogOut size={18} />{t.signOut}</button>}
-              {error && <p role="alert">{t.signOutError}</p>}
-              <Link href="/">{t.exit}</Link>
-            </section>
+            <AcademyProfile userId={member?.id} initialName={member?.name || ""} signedIn={Boolean(member)} onSignOut={signOut} signOutError={error} onExploreAcademy={() => visit("academy")} onCourseAction={courseId => { setAcademyFocusCourseId(courseId); visit("academy"); }} />
           )}
-          <p className="note">{t.temporary}</p>
+          {screen !== "academy" && screen !== "profile" && screen !== "opportunities" && <p className="note">{t.temporary}</p>}
         </main>
       </div>
     </div>

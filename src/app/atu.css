@@ -216,8 +216,13 @@
 .rail .leave { margin-top: auto; }
 .workspace { margin-left: var(--rail); transition: margin-left .3s cubic-bezier(.2,.8,.2,1); }
 @media (min-width: 941px) {
-  .learner.rail-collapsed .rail { transform: translateX(-100%); visibility: hidden; }
-  .learner.rail-collapsed .workspace { margin-left: 0; }
+  .learner.rail-collapsed { --rail: 84px; }
+  .rail { transition: width .3s cubic-bezier(.2,.8,.2,1), padding .3s; overflow-x: hidden; }
+  .learner.rail-collapsed .rail { padding-inline: 14px; align-items: center; }
+  .learner.rail-collapsed .rail .brand { margin-left: 0; }
+  .learner.rail-collapsed .rail :is(.brand span, .label),
+  .learner.rail-collapsed .rail button[aria-current]::after { display: none; }
+  .learner.rail-collapsed .rail :is(nav button, .leave) { justify-content: center; padding-inline: 0; width: 54px; }
 }
 .workspace header {
   position: sticky;

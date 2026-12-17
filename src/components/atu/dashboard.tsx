@@ -79,13 +79,13 @@ export default function Dashboard({ initial = "home", member }: Props) {
           {sections.map(id => {
             const Icon = icons[id];
             return (
-              <button key={id} aria-current={id === current ? "page" : undefined} onClick={() => visit(id)}>
-                <Icon size={21} />{t[id]}
+              <button key={id} aria-current={id === current ? "page" : undefined} onClick={() => visit(id)} title={sidebarOpen ? undefined : t[id]}>
+                <Icon size={21} /><span className="label">{t[id]}</span>
               </button>
             );
           })}
         </nav>
-        <Link className="leave" href="/"><ArrowLeft size={18} />{t.exit}</Link>
+        <Link className="leave" href="/" title={sidebarOpen ? undefined : t.exit}><ArrowLeft size={18} /><span className="label">{t.exit}</span></Link>
       </aside>
       <div className="workspace">
         <header>

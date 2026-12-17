@@ -4,8 +4,6 @@
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.community_posts": {
-      "name": "community_posts",
     "public.discussion_group_invites": {
       "name": "discussion_group_invites",
       "schema": "",
@@ -17,39 +15,12 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "author_id": {
-          "name": "author_id",
         "group_id": {
           "name": "group_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "author_name": {
-          "name": "author_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_anonymous": {
-          "name": "is_anonymous",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "room": {
-          "name": "room",
-          "type": "community_room",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
         "inviter_id": {
           "name": "inviter_id",
           "type": "uuid",
@@ -83,19 +54,6 @@
           "notNull": true,
           "default": "now()"
         },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "community_posts_feed_idx": {
-          "name": "community_posts_feed_idx",
-          "columns": [
-            {
-              "expression": "deleted_at",
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
@@ -115,7 +73,6 @@
               "nulls": "last"
             },
             {
-              "expression": "created_at",
               "expression": "invitee_id",
               "isExpression": false,
               "asc": true,
@@ -128,17 +85,11 @@
               "nulls": "last"
             }
           ],
-          "isUnique": false,
           "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
         },
-        "community_posts_room_idx": {
-          "name": "community_posts_room_idx",
-          "columns": [
-            {
-              "expression": "room",
         "discussion_group_invites_invitee_idx": {
           "name": "discussion_group_invites_invitee_idx",
           "columns": [
@@ -162,12 +113,6 @@
         }
       },
       "foreignKeys": {
-        "community_posts_author_id_users_id_fk": {
-          "name": "community_posts_author_id_users_id_fk",
-          "tableFrom": "community_posts",
-          "tableTo": "users",
-          "columnsFrom": [
-            "author_id"
         "discussion_group_invites_group_id_discussion_groups_id_fk": {
           "name": "discussion_group_invites_group_id_discussion_groups_id_fk",
           "tableFrom": "discussion_group_invites",
@@ -214,8 +159,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.post_comments": {
-      "name": "post_comments",
     "public.discussion_group_members": {
       "name": "discussion_group_members",
       "schema": "",
@@ -227,22 +170,12 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "post_id": {
-          "name": "post_id",
         "group_id": {
           "name": "group_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "author_id": {
-          "name": "author_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "author_name": {
-          "name": "author_name",
         "user_id": {
           "name": "user_id",
           "type": "uuid",
@@ -408,17 +341,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "is_anonymous": {
-          "name": "is_anonymous",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
         "description": {
           "name": "description",
           "type": "text",
@@ -495,11 +417,6 @@
         }
       },
       "indexes": {
-        "post_comments_post_created_idx": {
-          "name": "post_comments_post_created_idx",
-          "columns": [
-            {
-              "expression": "post_id",
         "discussion_groups_category_idx": {
           "name": "discussion_groups_category_idx",
           "columns": [
@@ -623,7 +540,6 @@
               "nulls": "last"
             },
             {
-              "expression": "created_at",
               "expression": "user_id",
               "isExpression": false,
               "asc": true,
@@ -658,12 +574,6 @@
         }
       },
       "foreignKeys": {
-        "post_comments_post_id_community_posts_id_fk": {
-          "name": "post_comments_post_id_community_posts_id_fk",
-          "tableFrom": "post_comments",
-          "tableTo": "community_posts",
-          "columnsFrom": [
-            "post_id"
         "discussion_message_reactions_message_id_discussion_messages_id_fk": {
           "name": "discussion_message_reactions_message_id_discussion_messages_id_fk",
           "tableFrom": "discussion_message_reactions",
@@ -677,12 +587,6 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "post_comments_author_id_users_id_fk": {
-          "name": "post_comments_author_id_users_id_fk",
-          "tableFrom": "post_comments",
-          "tableTo": "users",
-          "columnsFrom": [
-            "author_id"
         "discussion_message_reactions_user_id_users_id_fk": {
           "name": "discussion_message_reactions_user_id_users_id_fk",
           "tableFrom": "discussion_message_reactions",
@@ -703,8 +607,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.post_likes": {
-      "name": "post_likes",
     "public.discussion_messages": {
       "name": "discussion_messages",
       "schema": "",
@@ -716,16 +618,12 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "post_id": {
-          "name": "post_id",
         "group_id": {
           "name": "group_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "user_id": {
-          "name": "user_id",
         "sender_id": {
           "name": "sender_id",
           "type": "uuid",
@@ -770,14 +668,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        }
-      },
-      "indexes": {
-        "post_likes_post_user_idx": {
-          "name": "post_likes_post_user_idx",
-          "columns": [
-            {
-              "expression": "post_id",
         },
         "updated_at": {
           "name": "updated_at",
@@ -804,14 +694,12 @@
               "nulls": "last"
             },
             {
-              "expression": "user_id",
               "expression": "created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
           "isUnique": false,
           "concurrently": false,
           "method": "btree",
@@ -834,12 +722,6 @@
         }
       },
       "foreignKeys": {
-        "post_likes_post_id_community_posts_id_fk": {
-          "name": "post_likes_post_id_community_posts_id_fk",
-          "tableFrom": "post_likes",
-          "tableTo": "community_posts",
-          "columnsFrom": [
-            "post_id"
         "discussion_messages_group_id_discussion_groups_id_fk": {
           "name": "discussion_messages_group_id_discussion_groups_id_fk",
           "tableFrom": "discussion_messages",
@@ -853,12 +735,6 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "post_likes_user_id_users_id_fk": {
-          "name": "post_likes_user_id_users_id_fk",
-          "tableFrom": "post_likes",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
         "discussion_messages_sender_id_users_id_fk": {
           "name": "discussion_messages_sender_id_users_id_fk",
           "tableFrom": "discussion_messages",
@@ -1585,17 +1461,6 @@
     }
   },
   "enums": {
-    "public.community_room": {
-      "name": "community_room",
-      "schema": "public",
-      "values": [
-        "career_cafe",
-        "business_corner",
-        "mothers_corner",
-        "student_lounge",
-        "womens_wellness",
-        "safe_space",
-        "casual_corner"
     "public.discussion_group_join_policy": {
       "name": "discussion_group_join_policy",
       "schema": "public",

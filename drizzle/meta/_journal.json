@@ -15,6 +15,27 @@
       "when": 1797503811296,
       "tag": "0001_smooth_molten_man",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797511970103,
+      "tag": "0002_uneven_warstar",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797513175466,
+      "tag": "0003_loving_changeling",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797517229536,
+      "tag": "0004_gifted_nightcrawler",
+      "breakpoints": true
     }
   ]
 }

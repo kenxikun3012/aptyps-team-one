@@ -1,19 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { Headphones, Mic2, Radio, ArrowRight, LockKeyhole, Users } from "lucide-react";
 import { useEffect, useState } from "react";
+import { FeatureShell } from "./atu/feature-shell";
 
 type Room = { id: string; name: string; description: string; category: string; speakers: number; listeners: number; isPrivate: boolean };
 
 export function VoiceRoomDirectory() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [error, setError] = useState("");
-  useEffect(() => { fetch("/api/rooms").then((response) => response.json()).then((data) => setRooms(data.rooms ?? [])).catch(() => setError("Unable to load live rooms.")); }, []);
-  return <main className="min-h-screen bg-[#f7f3ef] px-5 py-10 text-[#142d4e] sm:px-10">
-    <div className="mx-auto max-w-5xl">
-      <div className="flex items-center justify-between gap-4"><div><Link href="/dashboard" className="text-sm font-semibold text-[#d77b5d]">← Dashboard</Link><h1 className="mt-5 text-4xl font-bold tracking-tight">Live rooms</h1><p className="mt-2 text-slate-600">Listen, learn and find your people.</p></div><Link href="/rooms/new" className="rounded-full bg-[#142d4e] px-5 py-3 text-sm font-semibold text-white">Create room</Link></div>
-      {error && <p role="alert" className="mt-8 rounded-2xl bg-red-50 p-4 text-red-700">{error}</p>}
-      <section className="mt-10 grid gap-4 md:grid-cols-2">{rooms.map((room) => <Link key={room.id} href={`/rooms/${room.id}`} className="rounded-[1.75rem] border border-[#e8dfd8] bg-white p-6 transition hover:-translate-y-0.5 hover:shadow-lg"><div className="flex items-start justify-between gap-4"><span className="rounded-full bg-[#f5eee9] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[#a85c43]">{room.category}</span><span className="text-xs text-slate-500">{room.speakers} speakers · {room.listeners} listeners</span></div><h2 className="mt-5 text-xl font-bold">{room.name}</h2><p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{room.description || "Join the conversation."}</p><p className="mt-5 text-sm font-semibold text-[#d77b5d]">Join room →</p></Link>)}{!rooms.length && !error && <div className="rounded-[1.75rem] border border-dashed border-[#d9c8bd] p-10 text-center text-slate-600 md:col-span-2">No live rooms yet. Create the first one.</div>}</section>
-    </div>
-  </main>;
+  const [loading, setLoading] = useState(true);
+  useEffect(() => { fetch("/api/rooms").then(async (response) => { const data = await response.json(); if (!response.ok) throw new Error(data.error); return data; }).then((data) => setRooms(data.rooms ?? [])).catch(() => setError("Unable to load live rooms.")).finally(() => setLoading(false)); }, []);
+  return <FeatureShell active="rooms" eyebrow="Audio community" title="Community">
+    <section className="community-view" aria-labelledby="voice-directory-title">
+      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><p className="eyebrow">Audio community</p><h2 id="voice-directory-title" className="mt-2 text-3xl sm:text-4xl">Live rooms</h2><p className="mt-3 max-w-xl text-base">Drop in, listen closely, and join conversations that feel like a room full of people.</p></div><Link href="/rooms/new" className="primary shrink-0"><Mic2 size={17} />Start a room</Link></div>
+      {error && <p role="alert" className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+      <section aria-label="Live voice rooms" className="grid gap-5 md:grid-cols-2">{rooms.map((room) => <Link key={room.id} href={`/rooms/${room.id}`} className="glass group relative overflow-hidden p-6 transition hover:-translate-y-1"><div className="absolute right-0 top-0 h-28 w-28 rounded-bl-full bg-[var(--tint)] opacity-60" /><div className="relative flex items-start justify-between gap-4"><div className="app-icon voice"><Headphones size={25} /></div><span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-blue-700"><Radio size={12} /> Live</span></div><div className="relative mt-6 flex items-center justify-between gap-4"><span className="rounded-full bg-[var(--tint)] px-3 py-1 text-xs font-bold uppercase tracking-wide">{room.category}</span><span className="inline-flex items-center gap-1 text-xs">{room.isPrivate && <LockKeyhole size={13} />} {room.speakers} speakers · {room.listeners} listeners</span></div><h3 className="relative mt-4 text-2xl">{room.name}</h3><p className="relative mt-2 line-clamp-2 text-sm">{room.description || "Join the conversation."}</p><div className="relative mt-6 flex items-center justify-between border-t border-[var(--line)] pt-4 text-sm font-semibold"><span className="inline-flex items-center gap-2 text-[var(--accent)]"><Users size={16} /> Join the room</span><ArrowRight size={17} /></div></Link>)}{loading && <div className="glass p-12 text-center text-sm md:col-span-2">Finding live rooms…</div>}{!loading && !rooms.length && !error && <div className="glass p-12 text-center md:col-span-2"><div className="app-icon voice mx-auto"><Headphones /></div><h2 className="mt-4 text-lg">No live rooms right now</h2><p className="mt-2 text-sm">Start a room and invite your community in.</p><Link href="/rooms/new" className="primary mt-5">Start a room <ArrowRight size={16} /></Link></div>}</section>
+    </section>
+  </FeatureShell>;
 }

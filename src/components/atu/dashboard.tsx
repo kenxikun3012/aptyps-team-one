@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -42,25 +42,45 @@ export default function Dashboard({ initial = "home", member }: Props) {
   const [communityTab, setCommunityTab] = useState<CommunityTab>("posts");
   const [query, setQuery] = useState("");
   const [finished, setFinished] = useState(false);
-  const [anonymous, setAnonymous] = useState(false);
-  const [reply, setReply] = useState("");
-  const [saved, setSaved] = useState(false);
-  const [projects, setProjects] = useState<string[]>([]);
   const [error, setError] = useState(false);
+  const [today, setToday] = useState<string | null>(null);
   const [academyFocusCourseId, setAcademyFocusCourseId] = useState<string | undefined>();
   const content = useRef<HTMLElement>(null);
   // Another member's name from the feed; null means the Profile screen shows your own.
   const [viewedProfile, setViewedProfile] = useState<string | null>(null);
   const current = screen === "lesson" ? "academy" : viewedProfile ? "community" : screen;
 
-  function visit(id: Screen) {
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const locale = document.documentElement.lang === "my" ? "my-MM" : "en-US";
+      setToday(new Intl.DateTimeFormat(locale, {
+        day: "numeric",
+        month: "long",
+        timeZone: "Asia/Yangon",
+        year: "numeric",
+      }).format(new Date()));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [t]);
+
+  const visit = useCallback((id: Screen) => {
     setViewedProfile(null);
     setScreen(id);
     if (id !== "academy") setAcademyFocusCourseId(undefined);
     setQuery("");
     content.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
-  }
+  }, []);
+
+  useEffect(() => {
+    function navigate(event: Event) {
+      const id = (event as CustomEvent<string>).detail;
+      const target = id === "lesson" || id === "profile" ? id : sections.find(section => section === id);
+      if (target) visit(target);
+    }
+    window.addEventListener("bestie-navigate", navigate);
+    return () => window.removeEventListener("bestie-navigate", navigate);
+  }, [visit]);
 
   const openProfile: OpenProfile = author => {
     visit("profile");
@@ -141,7 +161,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
             <div className="title-line">
               <button className="back" onClick={() => visit(viewedProfile ? "community" : "home")} aria-label={viewedProfile ? t.backToCommunity : t.back}><ArrowLeft /></button>
               <h1>{t[screen]}</h1>
-              <small>{t.demo}</small>
+              <small>{today && t.demoDate(today)}</small>
             </div>
           )}
           {screen === "home" ? (

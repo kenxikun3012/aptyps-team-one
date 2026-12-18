@@ -3,18 +3,12 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { roomParticipants, voiceRooms } from "@/db/schema";
+export { uidForUser } from "./voice-uid";
 
 export { getAuthenticatedUser, requireAuthenticatedUser } from "@/lib/auth/session";
 
 export const roomIdSchema = z.string().uuid();
 export const participantRoleSchema = z.enum(["host", "speaker", "listener"]);
-
-export function uidForUser(userId: string) {
-  const value = Number.parseInt(userId.replaceAll("-", "").slice(0, 8), 16) >>> 0;
-  // Agora accepts unsigned 32-bit UIDs, while Postgres integer is signed 32-bit.
-  // Keep the generated UID unique enough for this room and inside Postgres' range.
-  return (value % 2_147_483_646) + 1;
-}
 
 export function badRequest(message: string) {
   return NextResponse.json({ error: message }, { status: 400 });

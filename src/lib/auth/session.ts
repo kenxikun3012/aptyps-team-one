@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth/server";
 import { getDb } from "@/db";
-import { users } from "@/db/schema";
+import { profiles, users } from "@/db/schema";
 
 const userIdSchema = z.string().uuid();
 
@@ -19,13 +19,21 @@ export async function requireAuthenticatedUser() {
   const user = await getAuthenticatedUser();
   if (!user) return { response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) } as const;
 
-  await getDb().insert(users).values({
+  const db = getDb();
+  await db.insert(users).values({
     id: user.id,
     email: user.email,
   }).onConflictDoUpdate({
     target: users.id,
     set: { email: user.email, updatedAt: new Date() },
   });
+
+  if (user.name && user.name !== "Member") {
+    await db.insert(profiles).values({
+      userId: user.id,
+      displayName: user.name,
+    }).onConflictDoNothing({ target: profiles.userId });
+  }
 
   return { user } as const;
 }

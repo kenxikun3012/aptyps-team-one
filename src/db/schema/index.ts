@@ -16,6 +16,8 @@ export const discussionMessageType = pgEnum("discussion_message_type", ["text", 
 export const discussionInviteStatus = pgEnum("discussion_invite_status", ["pending", "accepted", "declined", "expired"]);
 export const userSkillSource = pgEnum("user_skill_source", ["manual", "academy"]);
 export const connectionStatus = pgEnum("connection_status", ["pending", "accepted", "declined", "cancelled", "blocked"]);
+export const profileGender = pgEnum("profile_gender", ["female", "male"]);
+export const identityProfileType = pgEnum("identity_profile_type", ["main", "secondary"]);
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -30,17 +32,31 @@ export const profiles = pgTable("profiles", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull().unique(),
   displayName: text("display_name").notNull(),
-  professionalTitle: text("professional_title").default("").notNull(),
   bio: text("bio"),
   interests: jsonb("interests").$type<string[]>().default(sql`'[]'::jsonb`).notNull(),
   avatarDataUrl: text("avatar_data_url"),
   skillProfile: jsonb("skill_profile").$type<Record<string, unknown>>(),
   publicAchievementCourseIds: jsonb("public_achievement_course_ids").$type<string[]>().default(sql`'[]'::jsonb`).notNull(),
+  professionalTitle: text("professional_title"),
+  phone: text("phone"),
+  gender: profileGender("gender"),
+  avatarKey: text("avatar_key"),
   preferredLanguage: text("preferred_language").default("my").notNull(),
   visibility: profileVisibility("visibility").default("members_only").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const secondaryProfiles = pgTable("secondary_profiles", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerUserId: uuid("owner_user_id").references(() => users.id, { onDelete: "cascade" }).notNull().unique(),
+  displayName: text("display_name").notNull(),
+  avatarPreset: text("avatar_preset").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index("secondary_profiles_owner_idx").on(table.ownerUserId),
+]);
 
 export const skills = pgTable("skills", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -184,6 +200,8 @@ export const discussionGroupMembers = pgTable("discussion_group_members", {
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
   role: discussionMemberRole("role").default("member").notNull(),
   status: discussionMemberStatus("status").default("active").notNull(),
+  profileType: identityProfileType("profile_type").default("main").notNull(),
+  secondaryProfileId: uuid("secondary_profile_id").references(() => secondaryProfiles.id, { onDelete: "set null" }),
   joinedAt: timestamp("joined_at", { withTimezone: true }),
   lastReadMessageId: uuid("last_read_message_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -203,6 +221,8 @@ export const discussionMessages = pgTable("discussion_messages", {
   imageUrl: text("image_url"),
   imageKey: text("image_key"),
   replyToId: uuid("reply_to_id"),
+  profileType: identityProfileType("profile_type").default("main").notNull(),
+  secondaryProfileId: uuid("secondary_profile_id").references(() => secondaryProfiles.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -240,6 +260,7 @@ export const voiceRooms = pgTable("voice_rooms", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name").notNull(),
   description: text("description").notNull().default(""),
+  coverUrl: text("cover_url"),
   hostId: uuid("host_id").references(() => users.id, { onDelete: "restrict" }).notNull(),
   groupId: uuid("group_id").references(() => discussionGroups.id, { onDelete: "set null" }),
   agoraChannel: text("agora_channel").notNull().unique(),
@@ -262,6 +283,8 @@ export const roomParticipants = pgTable("room_participants", {
   agoraUid: integer("agora_uid").notNull(),
   role: roomParticipantRole("role").notNull(),
   isMuted: boolean("is_muted").default(true).notNull(),
+  profileType: identityProfileType("profile_type").default("main").notNull(),
+  secondaryProfileId: uuid("secondary_profile_id").references(() => secondaryProfiles.id, { onDelete: "set null" }),
   joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow().notNull(),
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [
@@ -316,3 +339,38 @@ export const postComments = pgTable("post_comments", {
 }, (table) => [
   index("post_comments_post_created_idx").on(table.postId, table.createdAt),
 ]);
+
+export const bestieConversations = pgTable("bestie_conversations", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, t => [index("bestie_conversations_user_idx").on(t.userId, t.updatedAt)]);
+export const bestieMessages = pgTable("bestie_messages", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  conversationId: uuid("conversation_id").notNull().references(() => bestieConversations.id, { onDelete: "cascade" }),
+  role: text("role").notNull(),
+  content: text("content").notNull(),
+  model: text("model"),
+  inputTokens: integer("input_tokens"),
+  outputTokens: integer("output_tokens"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, t => [index("bestie_messages_conversation_idx").on(t.conversationId, t.createdAt)]);
+export const bestiePreferences = pgTable("bestie_preferences", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  preferredName: text("preferred_name").notNull().default(""),
+  preferredLanguage: text("preferred_language").notNull().default("auto"),
+  companionEnabled: boolean("companion_enabled").notNull().default(true),
+  memoryEnabled: boolean("memory_enabled").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+export const bestieMemories = pgTable("bestie_memories", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  memoryType: text("memory_type").notNull().default("user_note"),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, t => [index("bestie_memories_user_idx").on(t.userId)]);

@@ -11,16 +11,20 @@ export async function POST(_request: Request, { params }: { params: Promise<{ gr
   if ("response" in access) return access.response;
   if (!("group" in access)) return groupError("Group membership required", 403);
   const db = getDb();
+  const roomId = crypto.randomUUID();
   const agoraChannel = `heridea-group-${groupId.replaceAll("-", "").slice(0, 24)}-${crypto.randomUUID().slice(0, 8)}`;
-  const [room] = await db.insert(voiceRooms).values({
-    name: `${access.group.name} voice room`,
-    description: access.group.description,
-    hostId: access.user.id,
-    groupId,
-    agoraChannel,
-    category: access.group.category,
-    isPrivate: access.group.visibility === "private",
-  }).returning();
-  await db.insert(roomParticipants).values({ roomId: room.id, userId: access.user.id, agoraUid: uidForUser(access.user.id), role: "host", isMuted: true });
+  const [[room]] = await db.batch([
+    db.insert(voiceRooms).values({
+      id: roomId,
+      name: `${access.group.name} voice room`,
+      description: access.group.description,
+      hostId: access.user.id,
+      groupId,
+      agoraChannel,
+      category: access.group.category,
+      isPrivate: access.group.visibility === "private",
+    }).returning(),
+    db.insert(roomParticipants).values({ roomId, userId: access.user.id, agoraUid: uidForUser(access.user.id, roomId), role: "host", isMuted: true }),
+  ]);
   return NextResponse.json({ room }, { status: 201 });
 }

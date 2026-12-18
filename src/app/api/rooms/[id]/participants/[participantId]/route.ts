@@ -14,7 +14,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if ("response" in auth) return auth.response;
   const room = await getRoom(id);
   if (!room) return NextResponse.json({ error: "Room not found" }, { status: 404 });
-  if (room.hostId !== auth.user.id) return forbidden("Only the host can manage participants.");
   const parsed = participantActionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return badRequest("Invalid participant action");
   const [participant] = await getDb().select().from(roomParticipants).where(and(
@@ -22,8 +21,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   )).limit(1);
   if (!participant) return NextResponse.json({ error: "Participant not found" }, { status: 404 });
   if (participant.role === "host") return badRequest("The host cannot be changed.");
+  const isSelfMuteAction = parsed.data.action === "mute" || parsed.data.action === "unmute";
+  const isSelfDemoteAction = parsed.data.action === "demote" && participant.userId === auth.user.id;
+  if (room.hostId !== auth.user.id && !(isSelfMuteAction && participant.userId === auth.user.id) && !isSelfDemoteAction) {
+    return forbidden("Only the host can manage participants.");
+  }
+  if (!isSelfMuteAction && !isSelfDemoteAction && room.hostId !== auth.user.id) return forbidden("Only the host can manage participants.");
   const role = parsed.data.action === "promote" ? "speaker" : parsed.data.action === "demote" ? "listener" : participant.role;
-  const isMuted = parsed.data.action === "mute" ? true : parsed.data.action === "unmute" ? false : participant.isMuted;
+  const isMuted = parsed.data.action === "mute" ? true : parsed.data.action === "unmute" ? false : parsed.data.action === "demote" ? true : participant.isMuted;
   const [updated] = await getDb().update(roomParticipants).set({ role, isMuted, lastSeenAt: new Date() }).where(eq(roomParticipants.id, participantId)).returning();
   return NextResponse.json({ participant: updated });
 }

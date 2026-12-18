@@ -27,11 +27,21 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (speakerRequest.status !== "pending") return badRequest("This request is no longer pending.");
 
   if (action === "approve") {
-    await getDb().update(speakerRequests).set({ status: "approved" }).where(eq(speakerRequests.id, requestId));
-    const [participant] = await getDb().update(roomParticipants).set({ role: "speaker", isMuted: true, lastSeenAt: new Date() }).where(and(
+    const db = getDb();
+    const [existingParticipant] = await db.select().from(roomParticipants).where(and(
       eq(roomParticipants.roomId, id), eq(roomParticipants.userId, speakerRequest.userId),
-    )).returning();
-    return NextResponse.json({ request: { ...speakerRequest, status: "approved" }, participant });
+    )).limit(1);
+    if (!existingParticipant) return badRequest("This request is no longer active.");
+    const [[updatedRequest], [participant]] = await db.batch([
+      db.update(speakerRequests).set({ status: "approved" }).where(and(
+        eq(speakerRequests.id, requestId), eq(speakerRequests.status, "pending"),
+      )).returning(),
+      db.update(roomParticipants).set({ role: "speaker", isMuted: true, lastSeenAt: new Date() }).where(and(
+        eq(roomParticipants.roomId, id), eq(roomParticipants.userId, speakerRequest.userId),
+      )).returning(),
+    ]);
+    if (!updatedRequest || !participant) return badRequest("This request is no longer active.");
+    return NextResponse.json({ request: updatedRequest, participant });
   }
 
   const nextStatus = action === "reject" ? "rejected" : "cancelled";

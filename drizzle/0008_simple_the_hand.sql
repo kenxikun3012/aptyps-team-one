@@ -75,7 +75,6 @@ CREATE TABLE "user_enrollments" (
 	"completed_at" timestamp with time zone
 );
 --> statement-breakpoint
-ALTER TABLE "profiles" ADD COLUMN "professional_title" text DEFAULT '' NOT NULL;--> statement-breakpoint
 ALTER TABLE "profiles" ADD COLUMN "interests" jsonb DEFAULT '[]'::jsonb NOT NULL;--> statement-breakpoint
 ALTER TABLE "profiles" ADD COLUMN "avatar_data_url" text;--> statement-breakpoint
 ALTER TABLE "profiles" ADD COLUMN "skill_profile" jsonb;--> statement-breakpoint

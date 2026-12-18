@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { discussionMessages } from "@/db/schema";
 import { groupError, groupIdSchema, requireGroupMember } from "@/lib/discussion-groups";
+import { resolveDisplayNames } from "@/lib/member-names";
 
 const messageSchema = z.object({
   body: z.string().trim().max(2000).optional(),
@@ -22,8 +23,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ grou
   if (beforeValue && Number.isNaN(before?.getTime())) return groupError("Invalid message cursor", 400);
   const conditions = [eq(discussionMessages.groupId, groupId), isNull(discussionMessages.deletedAt)];
   if (before) conditions.push(lt(discussionMessages.createdAt, before));
-  const messages = await getDb().select().from(discussionMessages).where(and(...conditions)).orderBy(desc(discussionMessages.createdAt)).limit(50);
-  return NextResponse.json({ messages: messages.reverse(), hasMore: messages.length === 50 });
+  const rawMessages = await getDb().select().from(discussionMessages).where(and(...conditions)).orderBy(desc(discussionMessages.createdAt)).limit(50);
+  const names = await resolveDisplayNames(rawMessages.map((m) => m.senderId));
+  const messages = rawMessages.reverse().map((m) => ({ ...m, senderName: names[m.senderId] }));
+  return NextResponse.json({ messages, hasMore: rawMessages.length === 50 });
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ groupId: string }> }) {
@@ -36,5 +39,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ gro
   const imageKey = parsed.data.imageKey;
   if (imageKey && !imageKey.startsWith(`discussion-groups/${groupId}/${access.user.id}/`)) return groupError("Invalid image", 400);
   const [message] = await getDb().insert(discussionMessages).values({ groupId, senderId: access.user.id, body: parsed.data.body ?? null, messageType: imageKey ? "image" : "text", imageKey: imageKey ?? null, replyToId: parsed.data.replyToId ?? null }).returning();
-  return NextResponse.json({ message }, { status: 201 });
+  const names = await resolveDisplayNames([access.user.id]);
+  return NextResponse.json({ message: { ...message, senderName: names[access.user.id] ?? access.user.name } }, { status: 201 });
 }

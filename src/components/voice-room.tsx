@@ -3,51 +3,246 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Mic, MicOff, PhoneOff, Radio, ShieldCheck, UserRound, Volume2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Check,
+  Crown,
+  Hand,
+  MessagesSquare,
+  Mic,
+  MicOff,
+  PhoneOff,
+  ShieldCheck,
+  Users,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
 import { RealtimeProvider, useLiveQuery } from "@neon/realtime-react";
 import type { SealedLiveQuery } from "@neon/realtime/client";
 import { realtimeClient } from "@/lib/realtime/client";
 import { AgoraVoiceClient } from "@/lib/agora-client";
+import { burmese } from "./atu/copy";
+import { useLanguage } from "./atu/shared";
+import { ShareActions } from "./share-actions";
+import { FeatureShell } from "./atu/feature-shell";
+import styles from "./community.module.css";
 
 type Role = "host" | "speaker" | "listener";
-type Room = { id: string; name: string; description: string; hostId: string; agoraChannel: string; category: string; status: "live" | "ended"; maxParticipants: number };
-type Participant = { id: string; userId: string; agoraUid: number; role: Role; isMuted: boolean };
-type Request = { id: string; userId: string; status: "pending" | "approved" | "rejected" | "cancelled" };
-type LiveRow = { id: string; kind: "participant" | "request"; userId: string; role: Role | null; status: Request["status"] | null; isMuted: boolean | null };
+type Room = {
+  id: string;
+  name: string;
+  description: string;
+  hostId: string;
+  groupId?: string | null;
+  agoraChannel: string;
+  category: string;
+  status: "live" | "ended";
+  maxParticipants: number;
+};
+type Participant = {
+  id: string;
+  userId: string;
+  displayName?: string;
+  agoraUid: number;
+  role: Role;
+  isMuted: boolean;
+};
+type Request = {
+  id: string;
+  userId: string;
+  displayName?: string;
+  status: "pending" | "approved" | "rejected" | "cancelled";
+};
+type LiveRow = {
+  id: string;
+  sourceId: string;
+  kind: "participant" | "request" | "room";
+  userId: string;
+  role: Role | null;
+  status: Room["status"] | Request["status"] | null;
+  isMuted: boolean | null;
+};
 
-function LiveRoomSync({ query, onRows }: { query: SealedLiveQuery<LiveRow>; onRows: (rows: readonly LiveRow[]) => void }) {
-  const { data, status, error } = useLiveQuery(query, { refreshQuery: async () => query });
-  useEffect(() => { if (data) onRows(data); }, [data, onRows]);
-  if (status === "error") return <p className="text-xs text-amber-700">Live sync paused: {error.message}</p>;
-  return <span className="text-xs text-emerald-700">● Live sync</span>;
+function LiveRoomSync({
+  query,
+  roomId,
+  onRows,
+  liveLabel,
+  pausedLabel,
+}: {
+  query: SealedLiveQuery<LiveRow>;
+  roomId: string;
+  onRows: (rows: readonly LiveRow[]) => void;
+  liveLabel: string;
+  pausedLabel: string;
+}) {
+  const { data, status, error } = useLiveQuery(query, {
+    refreshQuery: async () => {
+      const response = await fetch(`/api/rooms/${roomId}/live`, { method: "POST" });
+      if (!response.ok) throw new Error("Unable to reconnect room updates.");
+      return response.json();
+    },
+  });
+  useEffect(() => {
+    if (data) onRows(data);
+  }, [data, onRows]);
+  if (status === "error") {
+    return (
+      <span className="text-xs text-amber-700">
+        {pausedLabel}: {error.message}
+      </span>
+    );
+  }
+  return <span className={styles.livePill}>● {liveLabel}</span>;
 }
 
 export function VoiceRoom({ roomId }: { roomId: string }) {
-  return <RealtimeProvider client={realtimeClient}><VoiceRoomContent roomId={roomId} /></RealtimeProvider>;
+  return (
+    <RealtimeProvider client={realtimeClient}>
+      <VoiceRoomContent roomId={roomId} />
+    </RealtimeProvider>
+  );
 }
 
 function VoiceRoomContent({ roomId }: { roomId: string }) {
   const router = useRouter();
+  const t = useLanguage();
+  const my = t === burmese;
+
   const [room, setRoom] = useState<Room | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [requests, setRequests] = useState<Request[]>([]);
   const [current, setCurrent] = useState<Participant | null>(null);
   const [sealedQuery, setSealedQuery] = useState<SealedLiveQuery<LiveRow> | null>(null);
   const [micOn, setMicOn] = useState(false);
+  const [deafened, setDeafened] = useState(false);
+  const [speakingUids, setSpeakingUids] = useState<Set<string | number>>(new Set());
   const [remoteCount, setRemoteCount] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [actionBusy, setActionBusy] = useState(false);
   const agora = useRef<AgoraVoiceClient | null>(null);
   const joined = useRef(false);
   const requestedJoin = useRef(false);
   const connectedRole = useRef<Role | null>(null);
+  const remoteUids = useRef(new Set<string | number>());
+  const [removed, setRemoved] = useState(false);
+
+  const copy = my
+    ? {
+        back: "အသံခန်းများသို့ ပြန်ရန်",
+        loading: "အသံခန်းသို့ ချိတ်ဆက်နေပါသည်...",
+        live: "တိုက်ရိုက်",
+        ended: "ပြီးဆုံးပြီး",
+        syncLive: "ချိတ်ဆက်မှု ကောင်းမွန်",
+        syncPaused: "ခေတ္တရပ်",
+        inRoom: (n: number, max: number) => `${n} / ${max} ဦး ရှိနေသည်`,
+        audioLinks: (n: number) => `အသံချိတ်ဆက်မှု ${n}`,
+        openGroupChat: "အဖွဲ့စကားဝိုင်း ဖွင့်ရန်",
+        connectedNotice: "အသံခန်းသို့ ချိတ်ဆက်ပြီးပါပြီ။",
+        endedNotice: "ဤအသံခန်း ပြီးဆုံးသွားပါပြီ။",
+        removedNotice: "သင့်အား ဤအသံခန်းမှ ဖယ်ရှားလိုက်ပါသည်။",
+        stageTitle: (n: number) => `စကားပြောစင်မြင့် · ${n}`,
+        stageSub: "လက်ရှိ စကားပြောနေသူများ",
+        stageEmpty: "စကားပြောသူ မရှိသေးပါ။",
+        listenersTitle: (n: number) => `နားထောင်သူများ · ${n}`,
+        listenersSub: "တိတ်ဆိတ်စွာ နားထောင်နေသူများ",
+        listenersEmpty: "နားထောင်သူ မရှိသေးပါ။",
+        requestsTitle: (n: number) => `စကားပြောခွင့် တောင်းဆိုမှုများ · ${n}`,
+        you: "သင်",
+        hostRole: "အခန်းရှင်",
+        speakerRole: "စကားပြောသူ",
+        speaking: "ပြောနေသည်",
+        muted: "အသံပိတ်",
+        muteSpeaker: "မိုက်ပိတ်",
+        moveToAudience: "နားထောင်သူသို့ ရွှေ့",
+        removePerson: "ဖယ်ရှား",
+        inviteToStage: "စင်မြင့်သို့ ဖိတ်",
+        approve: "လက်ခံ",
+        decline: "ငြင်းပယ်",
+        listeningStatus: "နားထောင်နေပါသည်",
+        handRaisedStatus: "လက်ထောင်ထားသည် · အခန်းရှင် လက်ခံရန် စောင့်နေသည်",
+        onStageMuted: "စင်မြင့်ပေါ်တွင် ရှိနေသည် · မိုက်ပိတ်ထားသည်",
+        onStageLive: "စင်မြင့်ပေါ်တွင် ရှိနေသည် · မိုက်ဖွင့်ထားသည်",
+        raiseHand: "စကားပြောရန် လက်ထောင်မယ်",
+        lowerHand: "လက်ပြန်ချမယ်",
+        micLive: "မိုက်ဖွင့်ထားသည်",
+        tapToSpeak: "မိုက်ဖွင့်ပြောရန်",
+        stepDown: "နားထောင်သူအဖြစ် ပြန်ဆင်းရန်",
+        deafen: "အခန်းအသံ ပိတ်ရန်",
+        undeafen: "အခန်းအသံ ပြန်ဖွင့်ရန်",
+        leaveQuietly: "တိတ်တဆိတ် ထွက်မယ်",
+        endRoom: "အခန်းပိတ်ရန်",
+        confirmEnd: "ဤအသံခန်းကို အားလုံးအတွက် ပိတ်လိုက်မှာ သေချာပါသလား။",
+        raisedHandsBadge: (n: number) => `လက်ထောင်သူ ${n} ဦး`,
+        roomEndedBadge: "အခန်းပြီးဆုံးပြီး",
+      }
+    : {
+        back: "All live rooms",
+        loading: "Joining voice room…",
+        live: "Live",
+        ended: "Ended",
+        syncLive: "Live sync",
+        syncPaused: "Sync paused",
+        inRoom: (n: number, max: number) => `${n}/${max} in room`,
+        audioLinks: (n: number) => `${n} audio active`,
+        openGroupChat: "Open group chat",
+        connectedNotice: "You are connected to the room.",
+        endedNotice: "This room has ended.",
+        removedNotice: "You were removed from this room.",
+        stageTitle: (n: number) => `On Stage · ${n}`,
+        stageSub: "Speakers & Host",
+        stageEmpty: "The stage is waiting for the first speaker.",
+        listenersTitle: (n: number) => `In the Audience · ${n}`,
+        listenersSub: "Listening quietly",
+        listenersEmpty: "No listeners yet. Share the link to invite people in!",
+        requestsTitle: (n: number) => `Raised Hands · ${n}`,
+        you: "You",
+        hostRole: "Host",
+        speakerRole: "Speaker",
+        speaking: "Speaking",
+        muted: "Muted",
+        muteSpeaker: "Mute",
+        moveToAudience: "Move to audience",
+        removePerson: "Remove",
+        inviteToStage: "Invite to stage",
+        approve: "Invite up",
+        decline: "Decline",
+        listeningStatus: "Listening in the audience",
+        handRaisedStatus: "Hand raised · waiting for host",
+        onStageMuted: "On stage · Mic muted",
+        onStageLive: "On stage · Mic is live",
+        raiseHand: "Raise hand",
+        lowerHand: "Lower hand",
+        micLive: "Mic Live",
+        tapToSpeak: "Unmute Mic",
+        stepDown: "Step down",
+        deafen: "Mute room audio",
+        undeafen: "Unmute room audio",
+        leaveQuietly: "Leave quietly",
+        endRoom: "End room",
+        confirmEnd: "End this voice room for everyone?",
+        raisedHandsBadge: (n: number) => `${n} raised ${n === 1 ? "hand" : "hands"}`,
+        roomEndedBadge: "Room ended",
+      };
 
   const refresh = useCallback(async () => {
     const response = await fetch(`/api/rooms/${roomId}`, { cache: "no-store" });
     const data = await response.json();
-    if (!response.ok) { setError(data.error ?? "Unable to load this room."); return; }
-    setRoom(data.room); setParticipants(data.participants); setRequests(data.requests ?? []); setCurrent(data.currentParticipant);
-    const liveResponse = await fetch(`/api/rooms/${roomId}/live`, { method: "POST" });
+    if (!response.ok) {
+      setError(data.error ?? "Unable to load this room.");
+      return;
+    }
+    setRoom(data.room);
+    setParticipants(data.participants);
+    setRequests(data.requests ?? []);
+    setCurrent(data.currentParticipant);
+    const liveResponse = await fetch(`/api/rooms/${roomId}/live`, {
+      method: "POST",
+    });
     if (liveResponse.ok) setSealedQuery(await liveResponse.json());
   }, [roomId]);
 
@@ -59,14 +254,16 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
   useEffect(() => {
     if (!room || current || requestedJoin.current) return;
     requestedJoin.current = true;
-    void fetch(`/api/rooms/${roomId}/join`, { method: "POST" }).then(async (response) => {
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        setError(data.error ?? "Unable to join this room.");
-        return;
-      }
-      await refresh();
-    }).catch(() => setError("Unable to join this room."));
+    void fetch(`/api/rooms/${roomId}/join`, { method: "POST" })
+      .then(async (response) => {
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          setError(data.error ?? "Unable to join this room.");
+          return;
+        }
+        await refresh();
+      })
+      .catch(() => setError("Unable to join this room."));
   }, [room, current, roomId, refresh]);
 
   useEffect(() => {
@@ -76,21 +273,75 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
       try {
         const role = current?.role;
         if (!role) return;
-        const tokenResponse = await fetch(`/api/rooms/${roomId}/token`, { method: "POST" });
+        const tokenResponse = await fetch(`/api/rooms/${roomId}/token`, {
+          method: "POST",
+        });
         const tokenData = await tokenResponse.json();
         if (!tokenResponse.ok) throw new Error(tokenData.error ?? "Unable to authorize audio.");
-        const client = new AgoraVoiceClient({ onRemoteUser: () => setRemoteCount((count) => count + 1), onRemoteUserLeft: () => setRemoteCount((count) => Math.max(0, count - 1)), onError: () => setError("Audio connection failed. Please retry.") });
-        await client.join(tokenData.appId, tokenData.channel, tokenData.token, tokenData.uid, role === "listener" ? "audience" : "host");
-        if (!cancelled) { agora.current = client; joined.current = true; connectedRole.current = role; setNotice("You are connected to the room."); }
-        else await client.leave();
-      } catch (connectError) { if (!cancelled) setError(connectError instanceof Error ? connectError.message : "Unable to connect to audio."); }
+        const client = new AgoraVoiceClient({
+          onRemoteUser: (user) => {
+            if (remoteUids.current.has(user.uid)) return;
+            remoteUids.current.add(user.uid);
+            setRemoteCount((count) => count + 1);
+          },
+          onRemoteUserUnpublished: (user) => {
+            if (!remoteUids.current.delete(user.uid)) return;
+            setRemoteCount((count) => Math.max(0, count - 1));
+          },
+          onRemoteUserLeft: (user) => {
+            if (!remoteUids.current.delete(user.uid)) return;
+            setRemoteCount((count) => Math.max(0, count - 1));
+          },
+          onVolumeIndicator: (speaking) => {
+            setSpeakingUids(speaking);
+          },
+          onTokenWillExpire: () => {
+            void fetch(`/api/rooms/${roomId}/token`, { method: "POST" })
+              .then(async (response) => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error ?? "Unable to renew audio token.");
+                await client.renewToken(data.token);
+              })
+              .catch(() => setError("Audio session expired. Please reconnect."));
+          },
+          onTokenDidExpire: () => setError("Audio session expired. Please reconnect."),
+          onError: () => setError("Audio connection failed. Please retry."),
+        });
+        await client.join(
+          tokenData.appId,
+          tokenData.channel,
+          tokenData.token,
+          tokenData.uid,
+          role === "listener" ? "audience" : "host",
+        );
+        if (!cancelled) {
+          agora.current = client;
+          joined.current = true;
+          connectedRole.current = role;
+          setNotice(copy.connectedNotice);
+        } else await client.leave();
+      } catch (connectError) {
+        if (!cancelled) {
+          setError(connectError instanceof Error ? connectError.message : "Unable to connect to audio.");
+        }
+      }
     }
     void connect();
-    return () => { cancelled = true; };
-  }, [room, current, roomId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [room, current, roomId, copy.connectedNotice]);
 
   useEffect(() => {
-    if (!current || !joined.current || !agora.current || !connectedRole.current || current.role === connectedRole.current) return;
+    if (
+      !current ||
+      !joined.current ||
+      !agora.current ||
+      !connectedRole.current ||
+      current.role === connectedRole.current
+    ) {
+      return;
+    }
     const nextRole = current.role;
     let cancelled = false;
     async function transition() {
@@ -99,61 +350,575 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
         const data = await response.json();
         if (!response.ok) throw new Error(data.error ?? "Unable to update audio permissions.");
         await agora.current?.renewToken(data.token);
-        if (nextRole === "listener") { await agora.current?.becomeAudience(); setMicOn(false); }
-        else await agora.current?.becomeHost();
+        if (nextRole === "listener") {
+          await agora.current?.becomeAudience();
+          setMicOn(false);
+        } else {
+          await agora.current?.becomeHost();
+        }
         if (!cancelled) connectedRole.current = nextRole;
-      } catch (transitionError) { if (!cancelled) setError(transitionError instanceof Error ? transitionError.message : "Unable to update audio permissions."); }
+      } catch (transitionError) {
+        if (!cancelled) {
+          setError(
+            transitionError instanceof Error ? transitionError.message : "Unable to update audio permissions.",
+          );
+        }
+      }
     }
     void transition();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [current, roomId]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => { void fetch(`/api/rooms/${roomId}/heartbeat`, { method: "POST" }); }, 30_000);
+    const timer = window.setInterval(() => {
+      void fetch(`/api/rooms/${roomId}/heartbeat`, { method: "POST" });
+    }, 30_000);
     return () => window.clearInterval(timer);
   }, [roomId]);
 
-  useEffect(() => () => { void agora.current?.leave(); }, []);
+  useEffect(
+    () => () => {
+      void agora.current?.leave();
+    },
+    [],
+  );
 
   async function call(path: string, options?: RequestInit) {
-    const response = await fetch(`/api/rooms/${roomId}${path}`, { ...options, headers: { "content-type": "application/json", ...(options?.headers ?? {}) } });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error ?? "Action failed");
-    await refresh();
+    setActionBusy(true);
+    try {
+      const response = await fetch(`/api/rooms/${roomId}${path}`, {
+        ...options,
+        headers: {
+          "content-type": "application/json",
+          ...(options?.headers ?? {}),
+        },
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? "Action failed");
+      await refresh();
+    } finally {
+      setActionBusy(false);
+    }
   }
 
-  const applyLiveRows = useCallback((rows: readonly LiveRow[]) => {
-    const liveParticipants = rows.filter((row) => row.kind === "participant");
-    const liveRequests = rows.filter((row) => row.kind === "request");
-    setParticipants((previous) => {
-      const previousById = new Map(previous.map((participant) => [participant.id, participant]));
-      return liveParticipants.map((row) => {
-        const previousParticipant = previousById.get(row.id);
-        return previousParticipant
-          ? { ...previousParticipant, role: row.role ?? previousParticipant.role, isMuted: row.isMuted ?? previousParticipant.isMuted }
-          : { id: row.id, userId: row.userId, agoraUid: 0, role: row.role ?? "listener", isMuted: row.isMuted ?? true };
+  const applyLiveRows = useCallback(
+    (rows: readonly LiveRow[]) => {
+      const roomState = rows.find((row) => row.kind === "room");
+      if (roomState?.status === "ended") {
+        setRoom((previous) => (previous ? { ...previous, status: "ended" } : previous));
+        setNotice(copy.endedNotice);
+        void agora.current?.leave();
+        joined.current = false;
+        connectedRole.current = null;
+      }
+      const liveParticipants = rows.filter((row) => row.kind === "participant");
+      const liveRequests = rows.filter((row) => row.kind === "request");
+      setParticipants((previous) => {
+        const previousById = new Map(previous.map((participant) => [participant.id, participant]));
+        return liveParticipants.map((row) => {
+          const previousParticipant = previousById.get(row.sourceId);
+          return previousParticipant
+            ? {
+                ...previousParticipant,
+                role: row.role ?? previousParticipant.role,
+                isMuted: row.isMuted ?? previousParticipant.isMuted,
+              }
+            : {
+                id: row.sourceId,
+                userId: row.userId,
+                agoraUid: 0,
+                role: row.role ?? "listener",
+                isMuted: row.isMuted ?? true,
+              };
+        });
       });
-    });
-    setRequests((previous) => {
-      const previousById = new Map(previous.map((request) => [request.id, request]));
-      return liveRequests.map((row) => previousById.get(row.id) ?? { id: row.id, userId: row.userId, status: row.status ?? "pending" });
-    });
-  }, []);
+      setRequests((previous) => {
+        const previousById = new Map(previous.map((request) => [request.id, request]));
+        return liveRequests.map((row) => {
+          const status =
+            row.status === "approved" || row.status === "rejected" || row.status === "cancelled"
+              ? row.status
+              : "pending";
+          return previousById.get(row.sourceId) ?? { id: row.sourceId, userId: row.userId, status };
+        });
+      });
+      setCurrent((previous) => {
+        if (!previous) return previous;
+        const next = liveParticipants.find((row) => row.sourceId === previous.id);
+        if (!next && roomState?.status !== "ended") {
+          setRemoved(true);
+          setNotice(copy.removedNotice);
+          void agora.current?.leave();
+        }
+        return next
+          ? {
+              ...previous,
+              role: next.role ?? previous.role,
+              isMuted: next.isMuted ?? previous.isMuted,
+            }
+          : null;
+      });
+    },
+    [copy.endedNotice, copy.removedNotice],
+  );
+
+  // If the host mutes a speaker remotely, reflect that in the local mic track too.
+  useEffect(() => {
+    if (current && current.isMuted && micOn && agora.current) {
+      void agora.current.setMuted(true);
+      const timer = window.setTimeout(() => setMicOn(false), 0);
+      return () => window.clearTimeout(timer);
+    }
+  }, [current, micOn]);
+
+  useEffect(() => {
+    if (!removed) return;
+    const timer = window.setTimeout(() => router.push("/rooms"), 1500);
+    return () => window.clearTimeout(timer);
+  }, [removed, router]);
 
   async function toggleMic() {
     try {
       if (!agora.current || !current || (current.role !== "host" && current.role !== "speaker")) return;
-      if (micOn) { await agora.current.setMuted(true); setMicOn(false); }
-      else { await agora.current.publishMicrophone(); setMicOn(true); }
-    } catch { setError("Microphone permission was denied or unavailable."); }
+      if (micOn) {
+        await agora.current.setMuted(true);
+        try {
+          await call(`/participants/${current.id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ action: "mute" }),
+          });
+        } catch (err) {
+          await agora.current.setMuted(false);
+          throw err;
+        }
+        setMicOn(false);
+      } else {
+        await agora.current.publishMicrophone();
+        try {
+          await call(`/participants/${current.id}`, {
+            method: "PATCH",
+            body: JSON.stringify({ action: "unmute" }),
+          });
+        } catch (err) {
+          await agora.current.setMuted(true);
+          throw err;
+        }
+        setMicOn(true);
+      }
+    } catch {
+      setError("Microphone permission was denied or unavailable.");
+    }
   }
 
-  async function leave() { try { await agora.current?.leave(); await call("/leave", { method: "POST" }); router.push("/rooms"); } catch (actionError) { setError(actionError instanceof Error ? actionError.message : "Unable to leave room"); } }
-  async function endRoom() { try { await call("/end", { method: "POST" }); await agora.current?.leave(); router.push("/rooms"); } catch (actionError) { setError(actionError instanceof Error ? actionError.message : "Unable to end room"); } }
+  function toggleDeafen() {
+    const next = !deafened;
+    agora.current?.setRemoteAudioMuted(next);
+    setDeafened(next);
+  }
 
-  if (!room) return <main className="grid min-h-screen place-items-center bg-[#f7f3ef] p-6"><p>{error || "Loading room…"}</p></main>;
+  async function leave() {
+    try {
+      await agora.current?.leave();
+      await call("/leave", { method: "POST" });
+      router.push("/rooms");
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "Unable to leave room");
+    }
+  }
+
+  async function endRoom() {
+    if (typeof window !== "undefined" && !window.confirm(copy.confirmEnd)) return;
+    try {
+      await call("/end", { method: "POST" });
+      await agora.current?.leave();
+      router.push("/rooms");
+    } catch (actionError) {
+      setError(actionError instanceof Error ? actionError.message : "Unable to end room");
+    }
+  }
+
+  if (!room) {
+    return (
+      <FeatureShell active="rooms">
+        <div className={styles.page}>
+          <div className={styles.empty}>
+            <p>{error || copy.loading}</p>
+          </div>
+        </div>
+      </FeatureShell>
+    );
+  }
+
   const speakers = participants.filter((participant) => participant.role !== "listener");
   const listeners = participants.filter((participant) => participant.role === "listener");
   const isHost = current?.role === "host";
-  return <main className="min-h-screen bg-[#f7f3ef] px-5 py-6 pb-32 text-[#142d4e] sm:px-10"><div className="mx-auto max-w-5xl"><div className="flex items-center justify-between"><Link href="/rooms" className="inline-flex items-center gap-2 text-sm font-semibold text-[#d77b5d]">← Live rooms</Link><div className="flex items-center gap-3 rounded-full bg-white px-3 py-2 shadow-sm"><Radio size={15} className="text-rose-500" /> <span className="text-xs font-bold uppercase tracking-wide">Live</span>{sealedQuery && <LiveRoomSync query={sealedQuery} onRows={applyLiveRows} />}</div></div><header className="relative mt-8 overflow-hidden rounded-[2rem] bg-[#142d4e] p-7 text-white shadow-xl shadow-[#142d4e]/15 sm:p-10"><div className="absolute -right-16 -top-20 size-64 rounded-full bg-[#d77b5d]/20" /><div className="relative"><span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wide">{room.category}</span><h1 className="mt-5 max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">{room.name}</h1><p className="mt-4 max-w-2xl leading-7 text-white/75">{room.description || "A live community conversation."}</p><div className="mt-6 flex flex-wrap gap-2 text-xs font-semibold text-white/75"><span className="rounded-full bg-white/10 px-3 py-2">{participants.length}/{room.maxParticipants} in room</span><span className="rounded-full bg-white/10 px-3 py-2">{remoteCount} audio connections</span></div></div></header>{error && <p role="alert" className="mt-5 rounded-2xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}{notice && <p role="status" className="mt-5 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-700">{notice}</p>}<section aria-labelledby="stage-heading" className="mt-8 rounded-[2rem] bg-white p-6 shadow-sm sm:p-8"><div className="flex items-center justify-between gap-3"><h2 id="stage-heading" className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-slate-500"><ShieldCheck size={17} className="text-[#d77b5d]" /> On stage · {speakers.length}</h2><span className="text-xs text-slate-400">The conversation</span></div><div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">{speakers.map((participant) => <div key={participant.id} className="rounded-3xl border border-[#eee5df] bg-[#fffaf7] p-5 text-center shadow-sm"><div className="relative mx-auto grid size-20 place-items-center rounded-full bg-[#f5eee9] text-[#d77b5d]"><UserRound size={30} />{!participant.isMuted && <span className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-emerald-500 text-white"><Mic size={13} /></span>}</div><p className="mt-3 truncate text-sm font-bold">{participant.userId === current?.userId ? "You" : `Member ${participant.userId.slice(0, 6)}`}</p><p className="mt-1 text-xs text-slate-500">{participant.role}{participant.isMuted ? " · muted" : " · speaking"}</p>{isHost && participant.role !== "host" && <button onClick={() => void call(`/participants/${participant.id}`, { method: "PATCH", body: JSON.stringify({ action: "demote" }) }).catch((e) => setError(e.message))} className="mt-3 text-xs font-semibold text-[#d77b5d]">Move to listeners</button>}</div>)}{!speakers.length && <p className="col-span-full py-12 text-center text-sm text-slate-500">The stage is waiting for the first speaker.</p>}</div></section><section aria-labelledby="listeners-heading" className="mt-6 rounded-[2rem] bg-white p-6 shadow-sm sm:p-8"><div className="flex items-center justify-between gap-3"><h2 id="listeners-heading" className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-slate-500"><Volume2 size={17} className="text-[#d77b5d]" /> Listeners · {listeners.length}</h2><span className="text-xs text-slate-400">Listening quietly</span></div><div className="mt-5 grid gap-3 sm:grid-cols-2">{listeners.map((participant) => <div key={participant.id} className="flex items-center justify-between rounded-2xl border border-slate-100 bg-[#fbfcfd] px-4 py-3"><span className="flex min-w-0 items-center gap-3 text-sm font-semibold"><span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e8f1f7] text-[#142d4e]"><UserRound size={17} /></span><span className="truncate">{participant.userId === current?.userId ? "You" : `Member ${participant.userId.slice(0, 6)}`}</span></span>{isHost && <button onClick={() => void call(`/participants/${participant.id}`, { method: "PATCH", body: JSON.stringify({ action: "promote" }) }).catch((e) => setError(e.message))} className="rounded-full px-3 py-2 text-xs font-semibold text-[#d77b5d] hover:bg-[#f5eee9]">Invite to stage</button>}</div>)}{!listeners.length && <p className="text-sm text-slate-500">No listeners yet.</p>}</div></section>{isHost && requests.length > 0 && <section className="mt-6 rounded-[2rem] border border-[#eadfd7] bg-[#fffaf7] p-6 shadow-sm"><h2 className="text-lg font-bold">Requests to speak</h2><div className="mt-4 space-y-3">{requests.map((request) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4"><span className="text-sm font-semibold">Member {request.userId.slice(0, 6)}</span><span className="flex gap-2"><button onClick={() => void call(`/requests/${request.id}`, { method: "PATCH", body: JSON.stringify({ action: "approve" }) }).catch((e) => setError(e.message))} className="rounded-full bg-[#142d4e] px-3 py-2 text-xs font-semibold text-white">Approve</button><button onClick={() => void call(`/requests/${request.id}`, { method: "PATCH", body: JSON.stringify({ action: "reject" }) }).catch((e) => setError(e.message))} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold">Reject</button></span></div>)}</div></section>}<div className="fixed inset-x-0 bottom-0 z-10 border-t border-[#e8dfd8] bg-white/95 px-5 py-4 shadow-[0_-8px_30px_rgba(20,45,78,.08)] backdrop-blur"><div className="mx-auto flex max-w-5xl items-center justify-between gap-3"><div className="hidden text-sm text-slate-600 sm:block">{current?.role === "listener" ? "You are listening" : "You are on stage"}</div><div className="flex w-full justify-center gap-3 sm:w-auto">{current?.role === "listener" ? <button onClick={() => { const request = requests.find((item) => item.userId === current.userId && item.status === "pending"); if (request) void call(`/requests/${request.id}`, { method: "PATCH", body: JSON.stringify({ action: "cancel" }) }).catch((e) => setError(e.message)); else void call("/requests", { method: "POST" }).catch((e) => setError(e.message)); }} className="rounded-full bg-[#142d4e] px-5 py-3 text-sm font-semibold text-white">{requests.some((item) => item.userId === current.userId && item.status === "pending") ? "Cancel request" : "Request to speak"}</button> : <button onClick={() => void toggleMic()} className="grid size-12 place-items-center rounded-full bg-[#d77b5d] text-white" aria-label={micOn ? "Mute microphone" : "Unmute microphone"} title={micOn ? "Mute microphone" : "Unmute microphone"}>{micOn ? <Mic size={20} /> : <MicOff size={20} />}</button>}{isHost ? <button onClick={() => void endRoom()} className="rounded-full bg-rose-600 px-5 py-3 text-sm font-semibold text-white">End room</button> : <button onClick={() => void leave()} className="grid size-12 place-items-center rounded-full border border-rose-200 text-rose-600" aria-label="Leave room" title="Leave room"><PhoneOff size={19} /></button>}</div></div></div></div></main>;
+  const pendingRequests = requests.filter((req) => req.status === "pending");
+  const myPendingRequest = pendingRequests.find((item) => item.userId === current?.userId);
+  const raisedHandUsers = new Set(pendingRequests.map((req) => req.userId));
+
+  const dockStatusText =
+    current?.role === "listener"
+      ? myPendingRequest
+        ? copy.handRaisedStatus
+        : copy.listeningStatus
+      : micOn
+        ? copy.onStageLive
+        : copy.onStageMuted;
+
+  return (
+    <FeatureShell active="rooms">
+      <div className={`${styles.page} ${styles.room}`}>
+        <div className={styles.roomTopBar}>
+          <Link href="/rooms" className={styles.backButton}>
+            <ArrowLeft size={16} />
+            {copy.back}
+          </Link>
+          <div className={styles.roomTopRight}>
+            <ShareActions title={room.name} code={room.agoraChannel} />
+            <span className={styles.liveBadge}>
+              {room.status !== "ended" && <span className={styles.liveDot} />}
+              {room.status === "ended" ? copy.ended : copy.live}
+              {sealedQuery && (
+                <LiveRoomSync
+                  roomId={roomId}
+                  query={sealedQuery}
+                  onRows={applyLiveRows}
+                  liveLabel={copy.syncLive}
+                  pausedLabel={copy.syncPaused}
+                />
+              )}
+            </span>
+          </div>
+        </div>
+
+        <header className={styles.roomHero}>
+          <div className={styles.roomHeroTop}>
+            <span className={styles.pillTag}>{room.category}</span>
+            <div className={styles.chips} style={{ marginTop: 0 }}>
+              <span>
+                <Users size={13} />
+                {copy.inRoom(participants.length, room.maxParticipants)}
+              </span>
+              <span>
+                <Volume2 size={13} />
+                {copy.audioLinks(remoteCount)}
+              </span>
+              {room.groupId && (
+                <Link href={`/groups/${room.groupId}`}>
+                  <MessagesSquare size={13} />
+                  {copy.openGroupChat}
+                </Link>
+              )}
+            </div>
+          </div>
+          <h1 lang={my ? "my" : "en"}>{room.name}</h1>
+          <p lang={my ? "my" : "en"}>{room.description || "A live community conversation."}</p>
+        </header>
+
+        {error && (
+          <p role="alert" className={styles.alert}>
+            <span>{error}</span>
+            <button type="button" onClick={() => setError("")} aria-label="Dismiss">
+              <X size={15} />
+            </button>
+          </p>
+        )}
+        {notice && (
+          <p role="status" className={styles.noticeBanner}>
+            <span>{notice}</span>
+            <button type="button" onClick={() => setNotice("")} aria-label="Dismiss">
+              <X size={15} />
+            </button>
+          </p>
+        )}
+
+        {/* Stage: Host & Speakers (Clubhouse circular avatar grid) */}
+        <section aria-labelledby="stage-heading" className={styles.stagePanel}>
+          <div className={styles.panelHead}>
+            <h2 id="stage-heading">
+              <ShieldCheck size={17} />
+              {copy.stageTitle(speakers.length)}
+            </h2>
+            <span>{copy.stageSub}</span>
+          </div>
+
+          <div className={styles.stageGrid}>
+            {speakers.map((participant) => {
+              const isSelf = participant.userId === current?.userId;
+              const name = participant.displayName || `Member ${participant.userId.slice(0, 6)}`;
+              const isSpeaking =
+                !participant.isMuted &&
+                (speakingUids.has(participant.agoraUid) || (isSelf && micOn && speakingUids.has(0)));
+
+              return (
+                <div
+                  key={participant.id}
+                  className={`${styles.speakerTile} ${!participant.isMuted ? styles.speakerTileActive : ""}`}
+                >
+                  <div className={styles.speakerAvatarWrap}>
+                    {isSpeaking && <span className={styles.speakingRing} aria-hidden="true" />}
+                    <div className={styles.speakerAvatar}>{name.slice(0, 1).toUpperCase()}</div>
+                    {participant.role === "host" && (
+                      <span className={styles.hostCrown} title={copy.hostRole}>
+                        <Crown size={13} />
+                      </span>
+                    )}
+                    <span
+                      className={participant.isMuted ? styles.micBadgeMuted : styles.micBadgeLive}
+                      aria-label={participant.isMuted ? copy.muted : copy.speaking}
+                    >
+                      {participant.isMuted ? <MicOff size={13} /> : <Mic size={13} />}
+                    </span>
+                  </div>
+
+                  <strong className={styles.speakerName}>
+                    {isSelf ? `${name} (${copy.you})` : name}
+                  </strong>
+                  <small className={styles.speakerRole}>
+                    {participant.role === "host" ? copy.hostRole : copy.speakerRole} ·{" "}
+                    {participant.isMuted ? copy.muted : copy.speaking}
+                  </small>
+
+                  {isHost && participant.role !== "host" && (
+                    <div className={styles.hostControlsRow}>
+                      {!participant.isMuted && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void call(`/participants/${participant.id}`, {
+                              method: "PATCH",
+                              body: JSON.stringify({ action: "mute" }),
+                            }).catch((e) => setError(e.message))
+                          }
+                          className={styles.smallBtn}
+                        >
+                          {copy.muteSpeaker}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void call(`/participants/${participant.id}`, {
+                            method: "PATCH",
+                            body: JSON.stringify({ action: "demote" }),
+                          }).catch((e) => setError(e.message))
+                        }
+                        className={styles.smallBtn}
+                      >
+                        <ArrowDown size={11} style={{ display: "inline", marginRight: 3 }} />
+                        {copy.moveToAudience}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void call(`/participants/${participant.id}`, {
+                            method: "DELETE",
+                          }).catch((e) => setError(e.message))
+                        }
+                        className={styles.smallBtnDanger}
+                      >
+                        {copy.removePerson}
+                      </button>
+                    </div>
+                  )}
+
+                  {!isHost && isSelf && (
+                    <div className={styles.hostControlsRow}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void call(`/participants/${participant.id}`, {
+                            method: "PATCH",
+                            body: JSON.stringify({ action: "demote" }),
+                          }).catch((e) => setError(e.message))
+                        }
+                        className={styles.smallBtn}
+                      >
+                        {copy.stepDown}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {!speakers.length && <p className={styles.quiet}>{copy.stageEmpty}</p>}
+          </div>
+        </section>
+
+        {/* Host Queue: Raised Hands */}
+        {isHost && pendingRequests.length > 0 && (
+          <section className={styles.requestsPanel} aria-label="Raised hands">
+            <div className={styles.panelHead} style={{ marginBottom: 4 }}>
+              <h2>
+                <Hand size={17} />
+                {copy.requestsTitle(pendingRequests.length)}
+              </h2>
+            </div>
+            {pendingRequests.map((request) => {
+              const reqName = request.displayName || `Member ${request.userId.slice(0, 6)}`;
+              return (
+                <div key={request.id} className={styles.requestRow}>
+                  <span className={styles.requestPerson}>
+                    <span className={styles.miniAvatar}>{reqName.slice(0, 1).toUpperCase()}</span>
+                    <span>{reqName}</span>
+                  </span>
+                  <div className={styles.requestBtns}>
+                    <button
+                      type="button"
+                      disabled={actionBusy}
+                      onClick={() =>
+                        void call(`/requests/${request.id}`, {
+                          method: "PATCH",
+                          body: JSON.stringify({ action: "approve" }),
+                        }).catch((e) => setError(e.message))
+                      }
+                      className={styles.primaryCta}
+                    >
+                      <Check size={15} />
+                      {copy.approve}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={actionBusy}
+                      onClick={() =>
+                        void call(`/requests/${request.id}`, {
+                          method: "PATCH",
+                          body: JSON.stringify({ action: "reject" }),
+                        }).catch((e) => setError(e.message))
+                      }
+                      className={styles.secondaryCta}
+                    >
+                      {copy.decline}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        )}
+
+        {/* Audience / Listeners Grid */}
+        <section aria-labelledby="listeners-heading" className={styles.stagePanel}>
+          <div className={styles.panelHead}>
+            <h2 id="listeners-heading">
+              <Users size={17} />
+              {copy.listenersTitle(listeners.length)}
+            </h2>
+            <span>{copy.listenersSub}</span>
+          </div>
+
+          <div className={styles.audienceGrid}>
+            {listeners.map((participant) => {
+              const isSelf = participant.userId === current?.userId;
+              const name = participant.displayName || `Member ${participant.userId.slice(0, 6)}`;
+              const hasRaisedHand = raisedHandUsers.has(participant.userId);
+
+              return (
+                <div key={participant.id} className={styles.listenerTile}>
+                  <div className={styles.listenerAvatarWrap}>
+                    <div className={styles.listenerAvatar}>{name.slice(0, 1).toUpperCase()}</div>
+                    {hasRaisedHand && (
+                      <span className={styles.handBadge} title={copy.handRaisedStatus}>
+                        <Hand size={12} />
+                      </span>
+                    )}
+                  </div>
+                  <span className={styles.listenerName}>{isSelf ? `${name} (${copy.you})` : name}</span>
+                  {isHost && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void call(`/participants/${participant.id}`, {
+                          method: "PATCH",
+                          body: JSON.stringify({ action: "promote" }),
+                        }).catch((e) => setError(e.message))
+                      }
+                      className={styles.smallBtn}
+                    >
+                      <ArrowUp size={11} style={{ display: "inline", marginRight: 3 }} />
+                      {copy.inviteToStage}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            {!listeners.length && <p className={styles.quiet}>{copy.listenersEmpty}</p>}
+          </div>
+        </section>
+
+        {/* Floating Clubhouse + HelloTalk Control Dock */}
+        <div className={styles.dock}>
+          <div className={styles.dockStatus}>
+            <span>{dockStatusText}</span>
+            {isHost && pendingRequests.length > 0 && (
+              <span className={styles.pillTag}>
+                <Hand size={12} />
+                {copy.raisedHandsBadge(pendingRequests.length)}
+              </span>
+            )}
+          </div>
+
+          <div className={styles.dockActions}>
+            <button
+              type="button"
+              onClick={toggleDeafen}
+              className={deafened ? styles.circleToolBtnActive : styles.circleToolBtn}
+              aria-label={deafened ? copy.undeafen : copy.deafen}
+              title={deafened ? copy.undeafen : copy.deafen}
+            >
+              {deafened ? <VolumeX size={19} /> : <Volume2 size={19} />}
+            </button>
+
+            {room.status === "ended" ? (
+              <span className={styles.pillTag}>{copy.roomEndedBadge}</span>
+            ) : current?.role === "listener" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (myPendingRequest) {
+                    void call(`/requests/${myPendingRequest.id}`, {
+                      method: "PATCH",
+                      body: JSON.stringify({ action: "cancel" }),
+                    }).catch((e) => setError(e.message));
+                  } else {
+                    void call("/requests", { method: "POST" }).catch((e) => setError(e.message));
+                  }
+                }}
+                disabled={actionBusy}
+                className={myPendingRequest ? styles.handRaiseBtnActive : styles.handRaiseBtn}
+              >
+                <Hand size={17} />
+                <span>{myPendingRequest ? copy.lowerHand : copy.raiseHand}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void toggleMic()}
+                disabled={actionBusy}
+                className={micOn ? styles.micToggleBtn : styles.micToggleBtnMuted}
+                aria-label={micOn ? copy.muted : copy.tapToSpeak}
+              >
+                {micOn ? <Mic size={18} /> : <MicOff size={18} />}
+                <span>{micOn ? copy.micLive : copy.tapToSpeak}</span>
+              </button>
+            )}
+
+            {isHost ? (
+              <button type="button" onClick={() => void endRoom()} disabled={actionBusy} className={styles.dangerBtn}>
+                <PhoneOff size={16} />
+                <span>{copy.endRoom}</span>
+              </button>
+            ) : (
+              <button type="button" onClick={() => void leave()} disabled={actionBusy} className={styles.leaveQuietBtn}>
+                <PhoneOff size={16} />
+                <span>{copy.leaveQuietly}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </FeatureShell>
+  );
 }

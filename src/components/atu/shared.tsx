@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Globe, Moon, Sun, Users, BookOpen, BriefcaseBusiness, House } from "lucide-react";
+// Photograph by Kaboompics, June 2021. https://www.pexels.com/photo/women-sitting-on-the-stairs-8555168/
 import studyPhoto from "../../../public/study-together.jpg";
 import { burmese, english } from "./copy";
 

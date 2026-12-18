@@ -3,8 +3,6 @@
 import Image from "next/image";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { BookOpen, Camera, Check, CheckCircle2, GraduationCap, Sparkles, UserRound, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Award, BookOpen, Camera, Check, CheckCircle2, GraduationCap, Plus, Sparkles, UserRound, X } from "lucide-react";
 import { useLanguage } from "../shared";
 import { burmese } from "../copy";
 import type { Course } from "../academy/academy-types";
@@ -49,22 +47,6 @@ export default function AcademyProfile({ userId, initialName, signedIn, signOutE
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [academySkills, setAcademySkills] = useState<Array<{ name: string; nameMy: string }>>([]);
   const [profileLoading, setProfileLoading] = useState(signedIn);
-  const profile = useMemo(() => {
-    const parsed = remoteProfile ?? parseProfile(savedProfile);
-    const displayName = parsed.displayName || initialName || (my ? "သင်ယူသူ" : "Learner");
-    const hayIntro = my
-      ? "မင်္ဂလာပါ၊ ကျွန်မ Hay ပါ။ ကျွမ်းကျင်မှုအသစ်များ သင်ယူခြင်း၊ နည်းပညာကို လေ့လာစူးစမ်းခြင်းနှင့် အမျိုးသမီးများနှင့်အတူ တိုးတက်ကြီးထွားခြင်းကို စိတ်အားထက်သန်ပါတယ်။ အောင်မြင်သော အသက်မွေးဝမ်းကျောင်းတစ်ခု တည်ဆောက်ပြီး အခြားသူများကိုလည်း အားပေးလှုံ့ဆော်နိုင်ဖို့ ရည်မှန်းထားပါတယ်။"
-      : "Hi, I'm Hay! I'm passionate about learning new skills, exploring technology, and growing alongside other women. My goal is to build a successful career and inspire others.";
-    return { ...parsed, displayName, biography: parsed.biography || (displayName.toLocaleLowerCase() === "hay" ? hayIntro : "") };
-  }, [remoteProfile, savedProfile, initialName, my]);
-  const academyKey = academyStorageKey(userId);
-  const subscribeAcademyStore = useCallback((listener: () => void) => subscribeAcademy(listener), []);
-  const academySnapshot = useCallback(() => getAcademySnapshot(academyKey), [academyKey]);
-  const academyData = useSyncExternalStore(subscribeAcademyStore, academySnapshot, getServerAcademySnapshot);
-  const enrollments = useMemo(() => parseEnrollments(academyData), [academyData]);
-  const subscribeUserProfile = useCallback((listener: () => void) => subscribeProfile(listener), []);
-  const profileSnapshot = useCallback(() => getProfileSnapshot(key), [key]);
-  const savedProfile = useSyncExternalStore(subscribeUserProfile, profileSnapshot, getServerProfileSnapshot);
   const [serverProfile, setServerProfile] = useState<ServerProfile | null>(null);
   const [secondary, setSecondary] = useState<SecondaryProfile | null>(null);
   const [secondaryName, setSecondaryName] = useState("");
@@ -72,27 +54,25 @@ export default function AcademyProfile({ userId, initialName, signedIn, signOutE
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [serverBusy, setServerBusy] = useState(false);
   const profile = useMemo(() => {
-    const parsed = parseProfile(savedProfile);
-    return { ...parsed, displayName: serverProfile?.displayName || parsed.displayName || initialName || (my ? "သင်ယူသူ" : "Learner"), professionalTitle: serverProfile?.professionalTitle ?? parsed.professionalTitle, biography: serverProfile?.bio ?? parsed.biography, avatarDataUrl: serverProfile?.avatarUrl ?? parsed.avatarDataUrl, gender: serverProfile?.gender ?? parsed.gender, phone: serverProfile?.phone ?? parsed.phone };
-  }, [savedProfile, initialName, my, serverProfile]);
+    const parsed = remoteProfile ?? parseProfile(savedProfile);
+    const displayName = serverProfile?.displayName || parsed.displayName || initialName || (my ? "သင်ယူသူ" : "Learner");
+    const hayIntro = my
+      ? "မင်္ဂလာပါ၊ ကျွန်မ Hay ပါ။ ကျွမ်းကျင်မှုအသစ်များ သင်ယူခြင်း၊ နည်းပညာကို လေ့လာစူးစမ်းခြင်းနှင့် အမျိုးသမီးများနှင့်အတူ တိုးတက်ကြီးထွားခြင်းကို စိတ်အားထက်သန်ပါတယ်။ အောင်မြင်သော အသက်မွေးဝမ်းကျောင်းတစ်ခု တည်ဆောက်ပြီး အခြားသူများကိုလည်း အားပေးလှုံ့ဆော်နိုင်ဖို့ ရည်မှန်းထားပါတယ်။"
+      : "Hi, I'm Hay! I'm passionate about learning new skills, exploring technology, and growing alongside other women. My goal is to build a successful career and inspire others.";
+    const biography = serverProfile?.bio ?? parsed.biography;
+    return {
+      ...parsed,
+      displayName,
+      professionalTitle: serverProfile?.professionalTitle ?? parsed.professionalTitle,
+      biography: biography || (displayName.toLocaleLowerCase() === "hay" ? hayIntro : ""),
+      avatarDataUrl: serverProfile?.avatarUrl ?? parsed.avatarDataUrl,
+      gender: serverProfile?.gender ?? parsed.gender,
+      phone: serverProfile?.phone ?? parsed.phone,
+    };
+  }, [remoteProfile, savedProfile, initialName, my, serverProfile]);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<AcademyProfileRecord>(emptyProfile);
   const [saveError, setSaveError] = useState("");
-  useEffect(() => {
-    if (!signedIn || !userId) return;
-    const timer = window.setTimeout(() => {
-      void fetch("/api/profile", { cache: "no-store" }).then(async response => {
-        if (!response.ok) return;
-        const data = await response.json();
-        const gender = data.profile.gender as "female" | "male" | null;
-        setServerProfile(data.profile);
-        setSecondary(data.secondary ?? null);
-        setSecondaryName(data.secondary?.displayName ?? "");
-        setSecondaryPreset(data.secondary?.avatarPreset ?? (gender ? secondaryPresets[gender][0] : ""));
-      }).catch(() => undefined);
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [signedIn, userId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,7 +104,8 @@ export default function AcademyProfile({ userId, initialName, signedIn, signOutE
         ]);
         if (!profileResponse.ok || !enrollmentResponse.ok) throw new Error("Could not load your Neon profile and learning progress.");
         const profileData = await profileResponse.json() as {
-          profile: Omit<AcademyProfileRecord, "existingSkills"> | null;
+          profile: (Omit<AcademyProfileRecord, "existingSkills" | "gender" | "phone"> & ServerProfile) | null;
+          secondary: SecondaryProfile | null;
           manualSkills: string[];
           academySkills: Array<{ name: string; nameMy: string }>;
         };
@@ -133,6 +114,11 @@ export default function AcademyProfile({ userId, initialName, signedIn, signOutE
         const mergedEnrollments = mergeEnrollments(learningData.enrollments, getLegacyEnrollments(userId));
         setEnrollments(mergedEnrollments);
         setAcademySkills(profileData.academySkills);
+        const gender = profileData.profile?.gender ?? null;
+        setServerProfile(profileData.profile);
+        setSecondary(profileData.secondary ?? null);
+        setSecondaryName(profileData.secondary?.displayName ?? "");
+        setSecondaryPreset(profileData.secondary?.avatarPreset ?? (gender ? secondaryPresets[gender][0] : ""));
 
         const legacySnapshot = getProfileSnapshot(key);
         const legacy = parseProfile(legacySnapshot);
@@ -198,16 +184,14 @@ export default function AcademyProfile({ userId, initialName, signedIn, signOutE
     profile: "My Profile", demo: "Demo mode · Profile and learning data are saved on this device", edit: "Edit Profile", courses: "Enrolled Courses", completedCourses: "Completed Courses", skillsAcquiredStat: "Skills Acquired", mySkills: "My Skills", acquired: "Skills Acquired from Academy", noSkills: "Complete a course to discover your new skills.", addSkill: "Add skill", skillPlaceholder: "Add an existing skill", noCompleted: "No completed courses yet. Start learning to earn your first achievement.", explore: "Explore Academy", continue: "Continue Learning", noLearning: "You have no unfinished courses right now.", review: "Review Course", lessons: "lessons", instructor: "Instructor", completedOn: "Completed", existing: "Existing Skills", interests: "Interests", title: "Professional title", bio: "Short biography", name: "Display name", photo: "Profile picture", save: "Save Changes", cancel: "Cancel", skillsNote: "Based on course completion and not independently verified professional qualifications.", empty: "Nothing added yet", signOut: "Sign out", signOutError: "Could not sign out. Please try again.", saveError: "Could not save. Try a smaller image or remove the picture.",
   };
 
-  function beginEdit() { setDraft({ ...profile }); setSaveError(""); setEditing(true); }
-  async function persistProfile(next: AcademyProfileRecord) {
   function beginEdit() { setDraft({ ...profile }); setPhotoFile(null); setSaveError(""); setEditing(true); }
-  function persistProfile(next: AcademyProfileRecord) {
+  async function persistProfile(next: AcademyProfileRecord) {
     try {
       if (signedIn) {
         const response = await fetch("/api/profile", {
           method: "PUT",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(next),
+          body: JSON.stringify(photoFile || serverProfile?.avatarUrl ? { ...next, avatarDataUrl: "" } : next),
         });
         if (!response.ok) throw new Error("profile update failed");
         setRemoteProfile(next);
@@ -243,7 +227,7 @@ export default function AcademyProfile({ userId, initialName, signedIn, signOutE
           setServerProfile(current => current ? { ...current, avatarUrl: photoData.avatarUrl } : current);
         }
       }
-      persistProfile(next);
+      if (!(await persistProfile(next))) return;
       setPhotoFile(null);
       setEditing(false);
     } catch (error) {
@@ -274,33 +258,14 @@ export default function AcademyProfile({ userId, initialName, signedIn, signOutE
       <div className={styles.heroActions}><button className={styles.primaryButton} onClick={beginEdit}>{<UserRound size={17} />}{labels.edit}</button></div>
     </section>
 
-    <section className={`${styles.panel} ${styles.skillsPanel}`}><div className={styles.sectionTitle}><div><h2>{my ? "သင်ယူရရှိထားသော ကျွမ်းကျင်မှုများ" : "Skills Learned"}</h2></div><span className={`${styles.sectionIcon} ${styles.academyIcon}`}><Sparkles size={19} /></span></div>
-      <div className={styles.skills}>{acquiredSkills.map(skill => <span className={`${styles.skillTag} ${styles.acquiredTag}`} key={skill}><CheckCircle2 size={13} />{skill}</span>)}{!acquiredSkills.length && <span className={styles.emptyInline}>{labels.noSkills}</span>}</div>
     {signedIn && <section className={styles.identityPanel} aria-label={my ? "ဒုတိယပရိုဖိုင်" : "Secondary profile"}>
       <div className={styles.sectionTitle}><div><h2>{my ? "ဒုတိယပရိုဖိုင်" : "Secondary profile"}</h2><p>{my ? "အဖွဲ့များ၊ မက်ဆေ့ချ်များနှင့် အသံခန်းများတွင် ပြသမည့်အမည်နှင့် avatar သီးခြားသုံးနိုင်ပါသည်။" : "Use a separate display name and preset avatar in groups, messages, and voice rooms."}</p></div><span className={styles.sectionIcon}><UserRound size={19} /></span></div>
       {secondary ? <div className={styles.secondaryRow}><span className={styles.secondaryAvatar}>{secondary.avatarPreset.slice(-2)}</span><div><strong>{secondary.displayName}</strong><small>{secondary.avatarPreset}</small></div></div> : <p className={styles.emptyInline}>{my ? "မဖန်တီးရသေးပါ။" : "Not created yet."}</p>}
       {profile.gender ? <form className={styles.secondaryForm} onSubmit={saveSecondaryProfile}><input aria-label={my ? "ဒုတိယပရိုဖိုင်အမည်" : "Secondary display name"} required minLength={2} maxLength={80} value={secondaryName} onChange={event => setSecondaryName(event.target.value)} placeholder={my ? "ပြသမည့်အမည်" : "Display name"} /><select aria-label={my ? "Avatar preset" : "Avatar preset"} required value={secondaryPreset} onChange={event => setSecondaryPreset(event.target.value)}>{secondaryPresets[profile.gender as "female" | "male"].map(preset => <option key={preset} value={preset}>{preset}</option>)}</select><button className={styles.primaryButton} type="submit" disabled={serverBusy}>{secondary ? (my ? "သိမ်းဆည်းရန်" : "Save") : (my ? "ဖန်တီးရန်" : "Create")}</button></form> : <p className={styles.emptyInline}>{my ? "ဒုတိယပရိုဖိုင်ဖန်တီးရန် main profile gender ကို အရင်ရွေးပါ။" : "Choose a main profile gender before creating a secondary profile."}</p>}
-      {saveError && <p className={styles.modalError} role="alert">{saveError}</p>}
     </section>}
 
-    <section className={styles.stats} aria-label={labels.courses}>
-      <article className={styles.statCard}><span className={styles.statIcon}><BookOpen size={20} /></span><strong>{courseState.length}</strong><span>{labels.courses}</span></article>
-      <article className={styles.statCard}><span className={`${styles.statIcon} ${styles.greenIcon}`}><CheckCircle2 size={20} /></span><strong>{completed.length}</strong><span>{labels.completedCourses}</span></article>
-      <article className={styles.statCard}><span className={styles.statIcon}><Sparkles size={20} /></span><strong>{acquiredSkills.length}</strong><span>{labels.skillsAcquiredStat}</span></article>
-    </section>
-
-    <div className={styles.sectionGrid}>
-      <section className={styles.panel}><div className={styles.sectionTitle}><div><h2>{labels.mySkills}</h2><p>{labels.existing}</p></div><span className={styles.sectionIcon}><Sparkles size={19} /></span></div>
-        <div className={styles.skills}>{profile.existingSkills.map(skill => <span className={styles.skillTag} key={skill}>{skill}<button aria-label={`${my ? "ဖယ်ရှားရန်" : "Remove"} ${skill}`} onClick={() => removeExistingSkill(skill)}><X size={14} /></button></span>)}{!profile.existingSkills.length && <span className={styles.emptyInline}>{labels.empty}</span>}</div>
-        <form className={styles.addSkill} onSubmit={addExistingSkill}><input value={newSkill} onChange={event => setNewSkill(event.target.value)} placeholder={labels.skillPlaceholder} aria-label={labels.skillPlaceholder} maxLength={50} /><button type="submit" aria-label={labels.addSkill}><Plus size={17} />{labels.addSkill}</button></form>
-      </section>
-      <section className={styles.panel}><div className={styles.sectionTitle}><div><h2>{labels.acquired}</h2><p>{labels.skillsNote}</p></div><span className={`${styles.sectionIcon} ${styles.academyIcon}`}><GraduationCap size={20} /></span></div>
-        <div className={styles.skills}>{acquiredSkills.map(skill => <span className={`${styles.skillTag} ${styles.acquiredTag}`} key={skill}><BookOpen size={13} />{skill}</span>)}{!acquiredSkills.length && <span className={styles.emptyInline}>{labels.noSkills}</span>}</div>
-      </section>
-    </div>
-
-    <section className={styles.courseSection}><div className={styles.sectionHeading}><div><h2>{labels.completedCourses}</h2><p>{my ? "သင်ယူမှုအောင်မြင်မှုများကို ကြည့်ရှုပြီး သင်ခန်းစာများ ပြန်လည်လေ့လာပါ။" : "Celebrate your learning progress and revisit completed lessons."}</p></div><Award size={21} /></div>
-      {completed.length ? <div className={styles.courseGrid}>{completed.map(({ course, enrollment }) => <CompletedCourse key={course.id} course={course} enrollment={enrollment} my={my} labels={labels} onReview={() => onCourseAction(course.id)} />)}</div> : <div className={styles.emptyCard}><span><GraduationCap size={23} /></span><p>{labels.noCompleted}</p><button className={styles.primaryButton} onClick={onExploreAcademy}>{labels.explore}</button></div>}
+    <section className={`${styles.panel} ${styles.skillsPanel}`}><div className={styles.sectionTitle}><div><h2>{my ? "သင်ယူရရှိထားသော ကျွမ်းကျင်မှုများ" : "Skills Learned"}</h2></div><span className={`${styles.sectionIcon} ${styles.academyIcon}`}><Sparkles size={19} /></span></div>
+      <div className={styles.skills}>{acquiredSkills.map(skill => <span className={`${styles.skillTag} ${styles.acquiredTag}`} key={skill}><CheckCircle2 size={13} />{skill}</span>)}{!acquiredSkills.length && <span className={styles.emptyInline}>{labels.noSkills}</span>}</div>
     </section>
 
     <section className={`${styles.panel} ${styles.completedPanel}`}><div className={styles.sectionTitle}><div><h2>{labels.completedCourses}</h2></div><GraduationCap size={19} /></div>
@@ -310,8 +275,6 @@ export default function AcademyProfile({ userId, initialName, signedIn, signOutE
     {signedIn && <div className={styles.accountActions}><button onClick={onSignOut}><X size={16} />{labels.signOut}</button>{signOutError && <p role="alert">{labels.signOutError}</p>}</div>}
 
     {editing && <div className={styles.modalBackdrop} role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEditing(false); }}><section className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="profile-edit-title"><header><div><h2 id="profile-edit-title">{labels.edit}</h2><p>{my ? "ကိုယ်ရေးအချက်အလက်များကို အချိန်မရွေး ပြင်ဆင်နိုင်ပါသည်။" : "Update the information shown on your profile."}</p></div><button className={styles.closeButton} aria-label={labels.cancel} onClick={() => setEditing(false)}><X size={19} /></button></header>
-      <form onSubmit={event => { event.preventDefault(); const next = { ...draft, displayName: draft.displayName.trim(), interests: uniqueSkills(draft.interests), existingSkills: uniqueSkills(draft.existingSkills) }; void persistProfile(next).then(saved => { if (saved) setEditing(false); }); }}>
-        <label className={styles.photoField}>{labels.photo}<span><Camera size={16} />{my ? "ဓာတ်ပုံရွေးရန်" : "Choose image"}<input type="file" accept="image/*" onChange={event => void setPhoto(event.target.files?.[0])} /></span><small>{my ? "ပုံအရွယ်အစား 2 MB အောက်" : "Image up to 2 MB"}</small></label>
       <form onSubmit={event => { event.preventDefault(); const next = { ...draft, displayName: draft.displayName.trim(), interests: uniqueSkills(draft.interests), existingSkills: uniqueSkills(draft.existingSkills) }; void saveMainProfile(next); }}>
         <label className={styles.photoField}>{labels.photo}<span><Camera size={16} />{my ? "ဓာတ်ပုံရွေးရန်" : "Choose image"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => void setPhoto(event.target.files?.[0])} /></span><small>{my ? "JPG၊ PNG၊ WEBP · 5 MB အောက်" : "JPG, PNG, or WEBP · up to 5 MB"}</small></label>
         <label>{labels.name}<input required maxLength={80} value={draft.displayName} onChange={event => setDraft({ ...draft, displayName: event.target.value })} /></label>

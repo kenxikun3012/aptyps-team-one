@@ -4,6 +4,9 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { profiles, skills, userEnrollments, userSkills } from "@/db/schema";
 import { requireAuthenticatedUser } from "@/lib/auth/session";
+import { isPresetAllowedForGender, mainProfileUpdateSchema } from "@/lib/profile-identity";
+import { getOwnProfiles } from "@/lib/profile-service";
+import { createDownloadUrl } from "@/lib/storage";
 
 const skillProfileSchema = z.record(z.string(), z.unknown()).nullable().optional();
 const profileSchema = z.object({
@@ -16,21 +19,12 @@ const profileSchema = z.object({
   publicAchievementCourseIds: z.array(z.string().max(100)).max(100).default([]),
   skillProfile: skillProfileSchema,
 });
-import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
-import { getDb } from "@/db";
-import { profiles } from "@/db/schema";
-import { requireAuthenticatedUser } from "@/lib/auth/session";
-import { mainProfileUpdateSchema } from "@/lib/profile-identity";
-import { getOwnProfiles } from "@/lib/profile-service";
-import { createDownloadUrl } from "@/lib/storage";
-import { isPresetAllowedForGender } from "@/lib/profile-identity";
 
 export async function GET() {
   const auth = await requireAuthenticatedUser();
   if ("response" in auth) return auth.response;
   const db = getDb();
-  const [profile] = await db.select().from(profiles).where(eq(profiles.userId, auth.user.id)).limit(1);
+  const { profile, secondary } = await getOwnProfiles(auth.user.id);
   const [manualRows, academyRows, completedRows] = await Promise.all([
     db.select({ name: skills.name, nameMy: skills.nameMy }).from(userSkills)
       .innerJoin(skills, eq(userSkills.skillId, skills.id))
@@ -43,6 +37,8 @@ export async function GET() {
   ]);
   return NextResponse.json({
     profile: profile ? {
+      ...profile,
+      avatarUrl: profile.avatarKey ? await createDownloadUrl(profile.avatarKey) : null,
       displayName: profile.displayName,
       professionalTitle: profile.professionalTitle,
       biography: profile.bio ?? "",
@@ -51,6 +47,7 @@ export async function GET() {
       publicAchievementCourseIds: profile.publicAchievementCourseIds,
       skillProfile: profile.skillProfile,
     } : null,
+    secondary: secondary ?? null,
     manualSkills: manualRows.map((row) => row.name),
     academySkills: academyRows.map((row) => ({ id: row.id, name: row.name, nameMy: row.nameMy ?? row.name })),
     completedCourses: completedRows.map((row) => ({ id: row.courseId, completedAt: row.completedAt?.toISOString() ?? null })),
@@ -107,12 +104,6 @@ export async function PUT(request: NextRequest) {
   }
 
   return NextResponse.json({ ok: true });
-  const { profile, secondary } = await getOwnProfiles(auth.user.id);
-  if (!profile) return NextResponse.json({ error: "Profile unavailable" }, { status: 404 });
-  return NextResponse.json({
-    profile: { ...profile, avatarUrl: profile.avatarKey ? await createDownloadUrl(profile.avatarKey) : null },
-    secondary,
-  });
 }
 
 export async function PATCH(request: Request) {

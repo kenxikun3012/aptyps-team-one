@@ -47,7 +47,7 @@ const presetCategories = [
   { id: "casual", en: "Casual", my: "စကားစမြည်" },
 ];
 
-export function VoiceRoomDirectory() {
+export function VoiceRoomDirectory({ embedded = false }: { embedded?: boolean }) {
   const t = useLanguage();
   const my = t === burmese;
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -157,10 +157,9 @@ export function VoiceRoomDirectory() {
     });
   }, [rooms, category, query]);
 
-  return (
-    <FeatureShell active="rooms">
+  const content = (
       <section className={styles.page} aria-labelledby="voice-directory-title">
-        <CommunityNavTabs active="rooms" />
+        {!embedded && <CommunityNavTabs active="rooms" />}
 
         <div className={styles.catalogHead}>
           <div>
@@ -324,6 +323,7 @@ export function VoiceRoomDirectory() {
           )}
         </div>
       </section>
-    </FeatureShell>
   );
+
+  return embedded ? content : <FeatureShell active="rooms">{content}</FeatureShell>;
 }

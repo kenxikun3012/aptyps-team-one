@@ -1,4 +1,5 @@
-import { boolean, integer, index, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, index, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { communityRooms } from "@/lib/community";
 
 export const userRole = pgEnum("user_role", ["learner", "instructor", "admin"]);
@@ -13,6 +14,8 @@ export const discussionMemberRole = pgEnum("discussion_member_role", ["owner", "
 export const discussionMemberStatus = pgEnum("discussion_member_status", ["active", "pending", "invited", "blocked"]);
 export const discussionMessageType = pgEnum("discussion_message_type", ["text", "image", "system"]);
 export const discussionInviteStatus = pgEnum("discussion_invite_status", ["pending", "accepted", "declined", "expired"]);
+export const userSkillSource = pgEnum("user_skill_source", ["manual", "academy"]);
+export const connectionStatus = pgEnum("connection_status", ["pending", "accepted", "declined", "cancelled", "blocked"]);
 export const profileGender = pgEnum("profile_gender", ["female", "male"]);
 export const identityProfileType = pgEnum("identity_profile_type", ["main", "secondary"]);
 
@@ -30,6 +33,10 @@ export const profiles = pgTable("profiles", {
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull().unique(),
   displayName: text("display_name").notNull(),
   bio: text("bio"),
+  interests: jsonb("interests").$type<string[]>().default(sql`'[]'::jsonb`).notNull(),
+  avatarDataUrl: text("avatar_data_url"),
+  skillProfile: jsonb("skill_profile").$type<Record<string, unknown>>(),
+  publicAchievementCourseIds: jsonb("public_achievement_course_ids").$type<string[]>().default(sql`'[]'::jsonb`).notNull(),
   professionalTitle: text("professional_title"),
   phone: text("phone"),
   gender: profileGender("gender"),
@@ -54,17 +61,117 @@ export const secondaryProfiles = pgTable("secondary_profiles", {
 export const skills = pgTable("skills", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: text("name").notNull().unique(),
+  nameMy: text("name_my"),
   category: text("category").notNull(),
   isActive: boolean("is_active").default(true).notNull(),
 });
+
+export const academyCourses = pgTable("academy_courses", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  titleMy: text("title_my").notNull(),
+  instructor: text("instructor").notNull(),
+  level: text("level").notNull(),
+  levelMy: text("level_my").notNull(),
+  duration: integer("duration").notNull(),
+  category: text("category").notNull(),
+  categoryMy: text("category_my").notNull(),
+  description: text("description").notNull(),
+  descriptionMy: text("description_my").notNull(),
+  details: text("details").notNull(),
+  detailsMy: text("details_my").notNull(),
+  objectives: jsonb("objectives").$type<string[]>().notNull(),
+  objectivesMy: jsonb("objectives_my").$type<string[]>().notNull(),
+  image: text("image").notNull(),
+  isPublished: boolean("is_published").default(true).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const academyLessons = pgTable("academy_lessons", {
+  id: text("id").primaryKey(),
+  courseId: text("course_id").references(() => academyCourses.id, { onDelete: "cascade" }).notNull(),
+  position: integer("position").notNull(),
+  title: text("title").notNull(),
+  titleMy: text("title_my").notNull(),
+  readingMinutes: integer("reading_minutes").default(5).notNull(),
+  content: jsonb("content").$type<Record<string, unknown>>().notNull(),
+}, (table) => [
+  uniqueIndex("academy_lessons_course_position_idx").on(table.courseId, table.position),
+  index("academy_lessons_course_idx").on(table.courseId),
+]);
+
+export const academyCourseSkills = pgTable("academy_course_skills", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  courseId: text("course_id").references(() => academyCourses.id, { onDelete: "cascade" }).notNull(),
+  skillId: uuid("skill_id").references(() => skills.id, { onDelete: "cascade" }).notNull(),
+  position: integer("position").default(0).notNull(),
+}, (table) => [
+  uniqueIndex("academy_course_skills_course_skill_idx").on(table.courseId, table.skillId),
+  index("academy_course_skills_skill_idx").on(table.skillId),
+]);
+
+export const userEnrollments = pgTable("user_enrollments", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  courseId: text("course_id").references(() => academyCourses.id, { onDelete: "cascade" }).notNull(),
+  enrolledAt: timestamp("enrolled_at", { withTimezone: true }).defaultNow().notNull(),
+  lastAccessedLessonId: text("last_accessed_lesson_id"),
+  lastAccessedAt: timestamp("last_accessed_at", { withTimezone: true }),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+}, (table) => [
+  uniqueIndex("user_enrollments_user_course_idx").on(table.userId, table.courseId),
+  index("user_enrollments_course_idx").on(table.courseId),
+]);
+
+export const academyLessonProgress = pgTable("academy_lesson_progress", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  lessonId: text("lesson_id").references(() => academyLessons.id, { onDelete: "cascade" }).notNull(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  lastAccessedAt: timestamp("last_accessed_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("academy_lesson_progress_user_lesson_idx").on(table.userId, table.lessonId),
+  index("academy_lesson_progress_user_idx").on(table.userId),
+]);
 
 export const userSkills = pgTable("user_skills", {
   id: uuid("id").defaultRandom().primaryKey(),
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
   skillId: uuid("skill_id").references(() => skills.id, { onDelete: "cascade" }).notNull(),
+  source: userSkillSource("source").default("manual").notNull(),
+  sourceCourseId: text("source_course_id").references(() => academyCourses.id, { onDelete: "cascade" }),
   proficiency: integer("proficiency").default(1).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
+}, (table) => [
+  uniqueIndex("user_skills_manual_unique_idx").on(table.userId, table.skillId).where(sql`${table.source} = 'manual'`),
+  uniqueIndex("user_skills_academy_unique_idx").on(table.userId, table.skillId, table.sourceCourseId).where(sql`${table.source} = 'academy'`),
+  index("user_skills_user_source_idx").on(table.userId, table.source),
+]);
+
+export const userConnections = pgTable("user_connections", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userAId: uuid("user_a_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  userBId: uuid("user_b_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  requestedById: uuid("requested_by_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  status: connectionStatus("status").default("pending").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("user_connections_pair_idx").on(table.userAId, table.userBId),
+  index("user_connections_user_a_status_idx").on(table.userAId, table.status),
+  index("user_connections_user_b_status_idx").on(table.userBId, table.status),
+]);
+
+export const privateMessages = pgTable("private_messages", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  connectionId: uuid("connection_id").references(() => userConnections.id, { onDelete: "cascade" }).notNull(),
+  senderId: uuid("sender_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index("private_messages_connection_created_idx").on(table.connectionId, table.createdAt),
+]);
 
 export const discussionGroups = pgTable("discussion_groups", {
   id: uuid("id").defaultRandom().primaryKey(),

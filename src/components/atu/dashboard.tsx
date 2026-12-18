@@ -2,15 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft, ArrowRight, Bell, Check, ChevronRight, Coffee,
-  MessageCircle, MessagesSquare, Mic, PanelLeftClose,
-  PanelLeftOpen, PlayCircle, Search, UserRound,
+  ArrowLeft, ArrowRight, Bell, Check,
+  MessageCircle, MessagesSquare, Mic, PanelLeftClose, Sparkles,
+  PanelLeftOpen, Search, UserRound,
 } from "lucide-react";
-import { sections, type Screen } from "./copy";
+import { burmese, sections, type Screen } from "./copy";
 import CommunityFeed, { type OpenProfile } from "./community-feed";
-import { Brand, CourseCover, Language, StudyPhoto, ThemeToggle, Progress, icons, useLanguage } from "./shared";
+import SuccessStories from "./success-stories";
+import { DiscussionGroupDirectory } from "../discussion-group-directory";
+import { VoiceRoomDirectory } from "../voice-room-directory";
+import { Brand, Language, ThemeToggle, Progress, icons, useLanguage } from "./shared";
 import AcademyHome from "./academy/academy-home";
 import AcademyProfile from "./profile/academy-profile";
 import OpportunitiesHome from "./opportunities/opportunities-home";
@@ -22,6 +26,7 @@ type Props = {
 
 const communityTabs = [
   { id: "posts", key: "posts", Icon: MessageCircle },
+  { id: "stories", key: "successStories", Icon: Sparkles },
   { id: "groups", key: "discussionGroups", Icon: MessagesSquare },
   { id: "voice", key: "voiceRooms", Icon: Mic },
 ] as const;
@@ -29,6 +34,7 @@ type CommunityTab = (typeof communityTabs)[number]["id"];
 
 export default function Dashboard({ initial = "home", member }: Props) {
   const t = useLanguage();
+  const isMy = t === burmese;
   const router = useRouter();
   const name = member ? member.name || t.profile : t.learner;
   const [screen, setScreen] = useState(initial);
@@ -81,10 +87,6 @@ export default function Dashboard({ initial = "home", member }: Props) {
     if (!author.isMine) setViewedProfile(author.name);
   };
 
-  const shortcuts = [
-    { id: "lesson", label: finished ? t.done : t.resume, Icon: finished ? Check : PlayCircle },
-    { id: "community", label: t.cafe, Icon: Coffee },
-  ] as const;
   const results = [
     { id: "lesson", label: t.course },
     { id: "lesson", label: t.lesson },
@@ -155,27 +157,50 @@ export default function Dashboard({ initial = "home", member }: Props) {
           <button className="avatar" aria-label={t.profile} onClick={() => visit("profile")}><UserRound size={21} /></button>
         </header>
         <main ref={content} tabIndex={-1}>
-          {screen !== "community" && screen !== "academy" && screen !== "profile" && (
+          {screen !== "home" && screen !== "community" && screen !== "academy" && screen !== "profile" && (
             <div className="title-line">
-              {screen !== "home" && <button className="back" onClick={() => visit(viewedProfile ? "community" : "home")} aria-label={viewedProfile ? t.backToCommunity : t.back}><ArrowLeft /></button>}
-              <h1>{screen === "home" ? t.greeting(name) : t[screen]}</h1>
+              <button className="back" onClick={() => visit(viewedProfile ? "community" : "home")} aria-label={viewedProfile ? t.backToCommunity : t.back}><ArrowLeft /></button>
+              <h1>{t[screen]}</h1>
               <small>{today && t.demoDate(today)}</small>
             </div>
           )}
           {screen === "home" ? (
             <>
-              <p className="status">{t.course} · {t.progress(finished ? 6 : 5)}</p>
-              <section className="feature glass">
-                <div>
-                  <h2>{t.hero} <em>{t.accent}</em></h2>
-                  <button className="primary" onClick={() => visit("academy")}>{t.browse}<ArrowRight size={18} /></button>
+              <section className="feature home-hero glass">
+                <div className="home-hero-content">
+                  <span className="home-hero-kicker">{isMy ? "မြန်မာနိုင်ငံရှိ အမျိုးသမီးများအတွက်" : "A platform for women in Myanmar"}</span>
+                  <h2>{isMy ? "အတူတကွ ရှေ့သို့တက်လှမ်းကြမယ်။" : "Together, We Rise."}</h2>
+                  <p className="home-hero-subtitle">{isMy ? "သင်ယူပါ။ ချိတ်ဆက်ပါ။ တိုးတက်ပါ။" : "Learn. Connect. Grow."}</p>
+                  <p className="home-hero-intro">{isMy ? "သင်ယူမှု၊ လူမှုအသိုင်းအဝိုင်းနှင့် အခွင့်အလမ်းများမှတစ်ဆင့် အမျိုးသမီးများကို အားပေးမြှင့်တင်ပေးသည်။" : "Atu Hlan empowers women through learning, community and opportunities."}</p>
+                  <div className="home-hero-actions">
+                    <button className="primary" onClick={() => visit("academy")}>{isMy ? "သင်တန်းများကို လေ့လာရန်" : "Explore Academy"}<ArrowRight size={18} /></button>
+                    <button className="secondary" onClick={() => visit("community")}>{isMy ? "အသိုင်းအဝိုင်းသို့ ဝင်ရန်" : "Join Community"}<ArrowRight size={18} /></button>
+                  </div>
                 </div>
-                <StudyPhoto />
+                <div className="home-hero-photo">
+                  <Image className="home-hero-image" src="/images/women-holding-hands.png" alt={isMy ? "အတူတကွ လက်တွဲရပ်တည်နေသော အမျိုးသမီးများ" : "Women standing hand in hand at sunset"} fill preload sizes="(max-width: 740px) 100vw, 46vw" />
+                </div>
               </section>
-              <section className="shortcuts" aria-label={t.shortcuts}>
-                {shortcuts.map(({ id, label, Icon }) => (
-                  <button key={id} className="glass" onClick={() => visit(id)}>
-                    <span className={`app-icon ${id}`}><Icon size={21} /></span>{label}<ChevronRight size={17} />
+              <section className="home-inspiration glass" aria-labelledby="home-inspiration-title">
+                <div className="home-inspiration-image">
+                  <Image src="/images/michelle-obama-quote.png" alt="Michelle Obama: There is no limit to what we, as women, can accomplish." width={1600} height={900} sizes="(max-width: 740px) 100vw, 42vw" />
+                </div>
+                <div className="home-inspiration-copy">
+                  <span className="home-feature-kicker">{isMy ? "အမျိုးသမီးများအတွက် အားတက်စရာ" : "WOMEN'S INSPIRATION"}</span>
+                  <h2 id="home-inspiration-title">{isMy ? "အတူတကွ အမျိုးသမီးများကို အားပေးမြှင့်တင်ခြင်း" : "Empowering Women, Together"}</h2>
+                  <p>{isMy ? "ပညာရေးက အမျိုးသမီးများအတွက် အခွင့်အလမ်းများကို ဖွင့်ပေးသည်။ ယုံကြည်မှုက မိမိအသံကို မျှဝေစေပြီး အခွင့်အလမ်းများက အိပ်မက်များကို လက်တွေ့အကောင်အထည်ဖော်ရန် ကူညီပေးသည်။" : "Education opens doors. Confidence helps women share their voices, and meaningful opportunities make it possible to shape brighter futures."}</p>
+                </div>
+              </section>
+              <section className="home-platform" aria-label={isMy ? "Atu Hlan ပလက်ဖောင်းကဏ္ဍများ" : "Explore the Atu Hlan platform"}>
+                {([
+                  { id: "academy" as const, Icon: icons.academy, description: isMy ? "ကိုယ်ပိုင်အရှိန်အဟုန်ဖြင့် လက်တွေ့ကျွမ်းကျင်မှုများ တည်ဆောက်ပါ။" : "Build practical skills at your own pace." },
+                  { id: "community" as const, Icon: icons.community, description: isMy ? "အချင်းချင်း ချိတ်ဆက်၊ အတွေးအမြင်မျှဝေပြီး အတူတူ တိုးတက်ပါ။" : "Connect, exchange ideas and grow together." },
+                  { id: "opportunities" as const, Icon: icons.opportunities, description: isMy ? "ရှေ့ဆက်တိုးတက်စေမည့် အလုပ်နှင့် ချိတ်ဆက်မှုများကို ရှာဖွေပါ။" : "Find work and connections that move you forward." },
+                ]).map(({ id, Icon, description }) => (
+                  <button type="button" className="home-platform-card glass" key={id} onClick={() => visit(id)}>
+                    <span className={`home-platform-icon ${id}`}><Icon size={21} /></span>
+                    <span className="home-platform-copy"><strong>{t[id]}</strong><small>{description}</small></span>
+                    <ArrowRight className="home-platform-arrow" size={18} />
                   </button>
                 ))}
               </section>
@@ -189,16 +214,6 @@ export default function Dashboard({ initial = "home", member }: Props) {
             </section>
           )}
           {screen === "academy" ? <AcademyHome userId={member?.id} focusCourseId={academyFocusCourseId} /> : null}
-          {screen === "home" && (
-            <section className="course-row glass">
-              <CourseCover />
-              <div>
-                <h2>{t.course}</h2>
-                <Progress finished={finished} />
-              </div>
-              <button className="secondary" onClick={() => visit("lesson")}>{t.next}<ArrowRight size={17} /></button>
-            </section>
-          )}
           {screen === "lesson" && (
             <section className="glass detail">
               <div>
@@ -242,7 +257,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
                     aria-selected={communityTab === id}
                     aria-controls="community-panel"
                     tabIndex={communityTab === id ? 0 : -1}
-                    onClick={() => id === "voice" ? router.push("/rooms") : id === "groups" ? router.push("/groups") : setCommunityTab(id)}
+                    onClick={() => setCommunityTab(id)}
                   >
                     <Icon size={18} />{t[key]}
                   </button>
@@ -250,17 +265,9 @@ export default function Dashboard({ initial = "home", member }: Props) {
               </div>
               <div className="glass detail community-panel" id="community-panel" role="tabpanel" aria-labelledby={`community-tab-${communityTab}`}>
                 {communityTab === "posts" && <CommunityFeed signedIn={!!member} name={name} onOpenProfile={openProfile} />}
-                {communityTab === "groups" && (
-                  <ul className="community-rooms">
-                    {t.communityRooms.map(room => <li key={room}><MessagesSquare size={18} />{room}</li>)}
-                  </ul>
-                )}
-                {communityTab === "voice" && (
-                  <div className="voice-empty">
-                    <Mic size={22} />
-                    <p>{t.voiceEmpty}</p>
-                  </div>
-                )}
+                {communityTab === "stories" && <SuccessStories />}
+                {communityTab === "groups" && <DiscussionGroupDirectory embedded />}
+                {communityTab === "voice" && <VoiceRoomDirectory embedded />}
               </div>
             </section>
           )}

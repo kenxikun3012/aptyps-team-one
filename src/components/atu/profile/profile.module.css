@@ -98,6 +98,39 @@
 .modalError { min-height:17px; color:#b5333c; font-size:11px; }
 .modal footer { display:flex; justify-content:flex-end; gap:9px; padding-top:2px; }
 .cancelButton { color:var(--profile-ink); background:transparent; }
+.profile { gap:16px;max-width:1040px; }
+.topLine { min-height:24px; }
+.hero { grid-template-columns:82px minmax(0,1fr) auto;gap:16px;padding:17px 20px;border-radius:20px; }
+.avatarWrap { width:78px;height:78px;border-width:3px; }
+.identity h1 { font-size:clamp(21px,2.2vw,27px); }
+.bio { margin-top:5px;font-size:13px; }
+.heroActions { align-self:center; }
+.panel { padding:15px 17px;border-radius:17px; }
+.skillsPanel .skills { min-height:0;margin-top:11px; }
+.completedPanel > .sectionTitle { align-items:center;color:var(--profile-accent); }
+.completedList { display:grid;gap:5px;margin:11px 0 0;padding:0;list-style:none; }
+.completedList li { min-width:0;border-top:1px solid var(--profile-edge); }
+.completedList li:first-child { border-top:0; }
+.completedList li button { width:100%;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 4px;border:0;border-radius:9px;color:var(--profile-accent);background:transparent;text-align:left;cursor:pointer; }
+.completedList li button:hover { background:#eaf4ff9c; }
+:global([data-theme="dark"]) .completedList li button:hover { background:#25496d; }
+.completedList li button > span { min-width:0;display:grid;gap:3px; }
+.completedList li strong { overflow:hidden;color:var(--profile-ink);font-size:12px;font-weight:680;text-overflow:ellipsis;white-space:nowrap; }
+.completedList li strong[lang="my"] { line-height:1.7; }
+.completedList li small { color:var(--profile-muted);font-size:10px; }
+.completedList li button > svg { flex:none; }
+.emptyCard { padding:13px 15px;border-radius:13px; }
+.emptyCard p { font-size:11px; }
+@media(max-width:740px) {
+  .profile { gap:13px; }
+  .hero { grid-template-columns:62px minmax(0,1fr);gap:12px;padding:14px; }
+  .avatarWrap { width:60px;height:60px; }
+  .identity h1 { font-size:21px; }
+  .bio { font-size:12px; }
+  .heroActions { grid-column:2; }
+  .heroActions button { min-height:35px; }
+  .panel { padding:13px;border-radius:15px; }
+}
 @media(max-width:900px) { .courseGrid { grid-template-columns:1fr; } }
 @media(max-width:740px) { .profile { gap:16px; } .hero { grid-template-columns:76px minmax(0,1fr); gap:13px; padding:17px; } .avatarWrap { width:72px; height:72px; } .avatarFallback svg { width:30px; } .heroActions { grid-column:2; } .heroActions button { min-height:35px; } .sectionGrid { grid-template-columns:1fr; } .courseCard { grid-template-columns:125px minmax(0,1fr); } .courseImage { min-height:160px; } .secondaryForm { grid-template-columns:1fr; } .secondaryForm .primaryButton { width:max-content; } }
 @media(max-width:520px) { .topLine { align-items:flex-start; } .demo { max-width:220px; line-height:1.5; } .stats { gap:7px; } .statCard { min-height:89px; grid-template-columns:34px 1fr; column-gap:8px; padding:11px 9px; } .statIcon { width:33px; height:33px; border-radius:11px; } .statIcon svg { width:17px; } .statCard strong { font-size:20px; } .statCard > span:last-child { font-size:9px; line-height:1.35; } .courseCard { grid-template-columns:1fr; } .courseImage { min-height:145px; } .emptyCard { flex-wrap:wrap; } .emptyCard p { flex-basis:calc(100% - 58px); } .emptyCard .primaryButton { margin-left:56px; } .courseBody { min-height:160px; } }

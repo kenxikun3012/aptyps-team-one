@@ -49,7 +49,7 @@ const presetCategories = [
   { id: "study", en: "Study", my: "လေ့လာရေး" },
 ];
 
-export function DiscussionGroupDirectory() {
+export function DiscussionGroupDirectory({ embedded = false }: { embedded?: boolean }) {
   const t = useLanguage();
   const my = t === burmese;
   const [groups, setGroups] = useState<Group[]>([]);
@@ -172,10 +172,9 @@ export function DiscussionGroupDirectory() {
     });
   }, [groups, tab, category]);
 
-  return (
-    <FeatureShell active="groups">
+  const content = (
       <section className={styles.page} aria-labelledby="group-directory-title">
-        <CommunityNavTabs active="groups" />
+        {!embedded && <CommunityNavTabs active="groups" />}
 
         <div className={styles.catalogHead}>
           <div>
@@ -386,6 +385,7 @@ export function DiscussionGroupDirectory() {
           )}
         </div>
       </section>
-    </FeatureShell>
   );
+
+  return embedded ? content : <FeatureShell active="groups">{content}</FeatureShell>;
 }

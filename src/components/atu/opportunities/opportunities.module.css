@@ -1,13 +1,7 @@
 .opportunities { --ink:#092758; --muted:#49617e; --accent:#125bc2; --edge:#7397bf3a; display:grid; gap:18px; max-width:1200px; margin:0 auto; padding:8px 0 48px; color:var(--ink); }
 :global([data-theme="dark"]) .opportunities { --ink:#edf5ff; --muted:#b5c7df; --edge:#9abbe33d; }
-.header,.discover,.messaging { border:1px solid var(--edge); border-radius:20px; background:linear-gradient(140deg,#ffffffc9,#f3f9ffb9 74%,#e6f2ffb8); box-shadow:0 9px 26px #17467312,inset 0 1px #ffffffa4; backdrop-filter:blur(14px); }
-:global([data-theme="dark"]) .header,:global([data-theme="dark"]) .discover,:global([data-theme="dark"]) .messaging { background:linear-gradient(140deg,#17304edb,#112846df 74%,#183457dc); }
-.header { display:flex; align-items:center; justify-content:space-between; gap:18px; padding:18px 22px; }
-.eyebrow { display:flex; align-items:center; gap:7px; margin:0 0 7px; color:var(--accent); font-size:10px; font-weight:760; letter-spacing:.1em; }
-.header h1 { margin:0; font-size:clamp(23px,2.8vw,33px); line-height:1.35; letter-spacing:-.04em; }
-.header p { margin:5px 0 0; color:var(--muted); font-size:12px; line-height:1.7; }
-.headerArt { flex:none; width:51px; height:51px; display:grid; place-items:center; border:1px solid #fff9; border-radius:16px; color:#1a65b1; background:linear-gradient(145deg,#fff,#d7ebff); box-shadow:0 7px 18px #2168a520; }
-:global([data-theme="dark"]) .headerArt { color:#c7e4ff; border-color:#b5d9ff3c; background:linear-gradient(145deg,#244b71,#183455); }
+.discover,.messaging { border:1px solid var(--edge); border-radius:20px; background:linear-gradient(140deg,#ffffffc9,#f3f9ffb9 74%,#e6f2ffb8); box-shadow:0 9px 26px #17467312,inset 0 1px #ffffffa4; backdrop-filter:blur(14px); }
+:global([data-theme="dark"]) .discover,:global([data-theme="dark"]) .messaging { background:linear-gradient(140deg,#17304edb,#112846df 74%,#183457dc); }
 .tabs { display:flex; flex-wrap:wrap; gap:6px; width:max-content; max-width:100%; padding:5px; border:1px solid var(--edge); border-radius:15px; background:#ffffff82; }
 :global([data-theme="dark"]) .tabs { background:#102846b0; }
 .tab,.activeTab { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:39px; padding:8px 14px; border:0; border-radius:11px; font:inherit; font-size:11px; font-weight:660; cursor:pointer; transition:background .18s,box-shadow .18s,transform .18s; }
@@ -133,5 +127,5 @@
 :global([data-theme="dark"]) .closeDialog { color:#d6eaff; background:#183453; }
 @media(max-width:900px) { .memberGrid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:700px) { .messaging { grid-template-columns:minmax(190px,36%) minmax(0,1fr); } .messageSidebar { padding:8px; } .requestRow,.conversationItem,.selectedConversation { gap:6px; padding:6px; } .requestActions { flex-direction:column; } .requestActions button { width:22px; height:22px; } }
-@media(max-width:560px) { .header { padding:15px; } .headerArt { width:44px; height:44px; border-radius:14px; } .tabs { width:100%; } .tab,.activeTab { flex:1; padding-inline:7px; font-size:10px; } .memberGrid { grid-template-columns:1fr; } .memberCard { padding:14px; } .messaging { grid-template-columns:1fr; } .messageSidebar { border-right:0; border-bottom:1px solid var(--edge); } .listSection { padding:7px 2px; } .listSection:nth-of-type(2) { max-height:180px; overflow:auto; } .chatPanel,.chatEmpty { min-height:380px; } .chatMessages { min-height:245px; } .demoBanner { font-size:9px; } }
+@media(max-width:560px) { .tabs { width:100%; } .tab,.activeTab { flex:1; padding-inline:7px; font-size:10px; } .memberGrid { grid-template-columns:1fr; } .memberCard { padding:14px; } .messaging { grid-template-columns:1fr; } .messageSidebar { border-right:0; border-bottom:1px solid var(--edge); } .listSection { padding:7px 2px; } .listSection:nth-of-type(2) { max-height:180px; overflow:auto; } .chatPanel,.chatEmpty { min-height:380px; } .chatMessages { min-height:245px; } .demoBanner { font-size:9px; } }
 @media(prefers-reduced-motion:reduce) { .opportunities * { transition-duration:.01ms!important; } }

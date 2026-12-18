@@ -29,6 +29,7 @@ import { useLanguage } from "./atu/shared";
 import { ShareActions } from "./share-actions";
 import { FeatureShell } from "./atu/feature-shell";
 import styles from "./community.module.css";
+import { ProfileSwitcher, type ProfileSelection } from "./profile-switcher";
 
 type Role = "host" | "speaker" | "listener";
 type Room = {
@@ -130,6 +131,7 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
   const connectedRole = useRef<Role | null>(null);
   const remoteUids = useRef(new Set<string | number>());
   const [removed, setRemoved] = useState(false);
+  const [profileSelection, setProfileSelection] = useState<ProfileSelection>({ profileType: "main", secondaryProfileId: null });
 
   const copy = my
     ? {
@@ -254,7 +256,7 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
   useEffect(() => {
     if (!room || current || requestedJoin.current) return;
     requestedJoin.current = true;
-    void fetch(`/api/rooms/${roomId}/join`, { method: "POST" })
+    void fetch(`/api/rooms/${roomId}/join`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(profileSelection) })
       .then(async (response) => {
         if (!response.ok) {
           const data = await response.json().catch(() => ({}));
@@ -264,7 +266,7 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
         await refresh();
       })
       .catch(() => setError("Unable to join this room."));
-  }, [room, current, roomId, refresh]);
+  }, [room, current, roomId, refresh, profileSelection]);
 
   useEffect(() => {
     if (!room || !current || joined.current) return;
@@ -625,6 +627,7 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
             </button>
           </p>
         )}
+        <div className={styles.composerBanner}><ProfileSwitcher value={profileSelection} onChange={setProfileSelection} label={my ? "အဖြစ် ဝင်မည်" : "Join as"} /></div>
         {notice && (
           <p role="status" className={styles.noticeBanner}>
             <span>{notice}</span>

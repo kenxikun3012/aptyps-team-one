@@ -16,6 +16,7 @@ const englishForm = {
   signUpIntro: "Join Atu Hlan to save your progress and share your work.",
   signInIntro: "Sign in to continue learning with Atu Hlan.",
   name: "Name",
+  gender: "Gender",
   email: "Email",
   password: "Password",
   minimum: "At least 8 characters",
@@ -34,6 +35,7 @@ const burmeseForm: typeof englishForm = {
   signUpIntro: "သင်ယူမှုမှတ်တမ်း သိမ်းဆည်းဖို့နဲ့ လက်ရာတွေ မျှဝေဖို့ Atu Hlan မှာ ပါဝင်လိုက်ပါ။",
   signInIntro: "Atu Hlan မှာ ဆက်လေ့လာဖို့ အကောင့်ဝင်ပါ။",
   name: "အမည်",
+  gender: "လိင်အမျိုးအစား",
   email: "အီးမေးလ်",
   password: "စကားဝှက်",
   minimum: "အနည်းဆုံး စာလုံး ၈ လုံး",
@@ -65,6 +67,7 @@ export function AuthForm({ mode, configured }: { mode: Mode; configured: boolean
     setError("");
     setLoading(true);
     try {
+      const gender = String(data.get("gender") || "");
       const result = isSignUp
         ? await authClient.signUp.email({ name: String(data.get("name")).trim(), email, password })
         : await authClient.signIn.email({ email, password });
@@ -72,6 +75,7 @@ export function AuthForm({ mode, configured }: { mode: Mode; configured: boolean
         setError(result.error.message || copy.error);
         return;
       }
+      if (isSignUp && gender) await fetch("/api/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ displayName: String(data.get("name")).trim(), gender }) });
       router.push("/dashboard");
       router.refresh();
     } catch {
@@ -102,6 +106,7 @@ export function AuthForm({ mode, configured }: { mode: Mode; configured: boolean
                     <input required name="name" autoComplete="name" placeholder={t.learner} pattern=".*\S.*" />
                   </label>
                 )}
+                {isSignUp && <label>{copy.gender}<select required name="gender" defaultValue=""><option value="" disabled>{copy.gender}</option><option value="female">Female</option><option value="male">Male</option></select></label>}
                 <label>{copy.email}
                   <input required name="email" type="email" autoComplete="email" placeholder="you@example.com" />
                 </label>

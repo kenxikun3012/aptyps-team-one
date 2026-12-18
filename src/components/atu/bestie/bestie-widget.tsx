@@ -5,6 +5,7 @@ import { useLanguage } from "../shared";
 import { burmese } from "../copy";
 import BestieRobot, { type RobotMood } from "./bestie-robot";
 import type { Message } from "@/lib/bestie/core";
+import { demoReply } from "../../../../public/offline/bestie-demo.js";
 import styles from "./bestie.module.css";
 type ChatMessage = Message & { time?: string };
 type History = { id: string; title: string };
@@ -61,7 +62,7 @@ function BestieChat({ pathname }: { pathname: string }) {
     [input, setInput] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [mode, setMode] = useState<"demo" | "live">("demo"),
+    [mode, setMode] = useState<"demo" | "live" | "offline">("demo"),
     [signed, setSigned] = useState(false),
     [configured, setConfigured] = useState(false);
   const [storageReady, setStorageReady] = useState(false);
@@ -251,6 +252,7 @@ function BestieChat({ pathname }: { pathname: string }) {
   }
   function newChat() {
     abort.current?.abort();
+    setMode("demo");
     setMessages([]);
     setConvo(null);
     setError("");
@@ -261,6 +263,7 @@ function BestieChat({ pathname }: { pathname: string }) {
       const r = await fetch("/api/bestie/history?id=" + encodeURIComponent(id));
       if (!r.ok) throw Error();
       const data = await r.json();
+      setMode("demo");
       setConvo(id);
       setMessages(
         data.messages.map((m: { role: Message["role"]; content: string; createdAt: string }) => ({
@@ -280,6 +283,20 @@ function BestieChat({ pathname }: { pathname: string }) {
     const next = regenerate
       ? messages.slice(0, -1)
       : [...messages, { role: "user" as const, content: text.trim(), time: stamp() }];
+    function respondOffline() {
+      setMode("offline");
+      setSave(false);
+      setPersonalize(false);
+      setConvo(null);
+      setInput("");
+      setError("");
+      setMood("idle");
+      setMessages([...next, { role: "assistant", content: demoReply(next), time: stamp() }]);
+    }
+    if (!navigator.onLine || mode === "offline") {
+      respondOffline();
+      return;
+    }
     if (regenerate && convo && save && !(await update({ action: "regenerate", id: convo }))) return;
     setInput("");
     setError("");
@@ -334,8 +351,12 @@ function BestieChat({ pathname }: { pathname: string }) {
       }
       if (!finished) throw Error("The reply was interrupted. Try again.");
     } catch (e) {
-      if (!ac.signal.aborted) setError(e instanceof Error ? e.message : "Connection failed.");
-      setMessages((m) => (m.at(-1)?.content === "" ? m.slice(0, -1) : m));
+      if (!ac.signal.aborted && !navigator.onLine) {
+        respondOffline();
+      } else {
+        if (!ac.signal.aborted) setError(e instanceof Error ? e.message : "Connection failed.");
+        setMessages((m) => (m.at(-1)?.content === "" ? m.slice(0, -1) : m));
+      }
     } finally {
       setBusy(false);
       setMood("idle");
@@ -457,7 +478,9 @@ function BestieChat({ pathname }: { pathname: string }) {
             </button>
           </header>
           <div className={styles.notice}>
-            {configured && signed
+            {mode === "offline"
+              ? tr("Offline · Local scripted replies. Start a new chat to reconnect.", "အင်တာနက်မလို နမူနာအဖြေများ · ပြန်ချိတ်ရန် စကားဝိုင်းအသစ် စပါ။")
+              : configured && signed
               ? tr("AI companion · Messages sent to OpenRouter", "AI အဖော် · OpenRouter သို့ ပို့မည်")
               : tr("Demo mode · Scripted replies", "Demo Mode · နမူနာအဖြေများ")}
           </div>

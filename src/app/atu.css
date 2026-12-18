@@ -850,3 +850,23 @@
   .community-feed .feed-switch input::before { display: none; }
   .welcome h1 em { color: CanvasText; }
 }
+
+/* Offline: the status strip under the dashboard header and the saved-posts note.
+   The offline fallback page itself lives in public/sw.js so it renders without app files. */
+.offline-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tint) 70%, transparent);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  width: fit-content;
+}
+.offline-strip svg { color: var(--accent); flex: none; }
+.community-feed .feed-saved { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
+.community-feed .feed-offline-hint { color: var(--muted); font-size: 14px; }

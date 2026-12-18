@@ -23,6 +23,75 @@ function subscribe(listener: () => void) {
   return () => window.removeEventListener("storage", listener);
 }
 
+// Connection state: false after the browser goes offline or a request fails for lack of network
+// (navigator.onLine alone says "online" on Wi-Fi with no internet). While offline, a cheap health
+// check runs every 15 seconds so the app notices when the connection is back.
+let online = true;
+let connectionKnown = false;
+let probe: ReturnType<typeof setInterval> | undefined;
+const connectionListeners = new Set<() => void>();
+
+function startProbe() {
+  if (probe === undefined && connectionListeners.size) probe = setInterval(checkConnection, 15_000);
+}
+
+function stopProbe() {
+  clearInterval(probe);
+  probe = undefined;
+}
+
+async function checkConnection() {
+  try {
+    const response = await fetch("/api/health", { cache: "no-store" });
+    if (response.ok) setConnection(true);
+  } catch {
+    // Still offline; the probe tries again.
+  }
+}
+
+export function setConnection(next: boolean) {
+  if (next === online) return;
+  online = next;
+  if (online) stopProbe();
+  else startProbe();
+  connectionListeners.forEach(listener => listener());
+}
+
+function subscribeConnection(listener: () => void) {
+  if (!connectionKnown) {
+    connectionKnown = true;
+    online = navigator.onLine;
+  }
+  connectionListeners.add(listener);
+  if (!online) startProbe();
+  const goOnline = () => setConnection(true);
+  const goOffline = () => setConnection(false);
+  window.addEventListener("online", goOnline);
+  window.addEventListener("offline", goOffline);
+  return () => {
+    connectionListeners.delete(listener);
+    if (!connectionListeners.size) stopProbe();
+    window.removeEventListener("online", goOnline);
+    window.removeEventListener("offline", goOffline);
+  };
+}
+
+export function useOnline() {
+  return useSyncExternalStore(subscribeConnection, () => online, () => true);
+}
+
+// Saved pages and posts belong to whoever was signed in; Sign Out removes them (shared phones).
+// App files (static cache) stay, since they hold nothing personal.
+export async function clearSavedData() {
+  try {
+    if (!("caches" in window)) return;
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith("atu-pages-") || key.startsWith("atu-data-")).map(key => caches.delete(key)));
+  } catch {
+    // Nothing saved, or storage is blocked; there is nothing to clear.
+  }
+}
+
 export function useLanguage() {
   const my = useSyncExternalStore(subscribe, isBurmese, () => false);
   return my ? burmese : english;

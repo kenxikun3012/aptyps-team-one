@@ -115,6 +115,10 @@ export const english = {
   memberProfileDemo: "This is a demo profile. Full member profiles are coming soon.",
   backToCommunity: "Back to Community",
   charactersLeft: (n: number) => (n === 1 ? "1 character left" : `${n} characters left`),
+  offlineStrip: "You’re offline. Showing saved pages and posts.",
+  offlineAction: "You need a connection for this.",
+  savedPosts: (time: string) => `Saved posts from ${time}`,
+  notSavedYet: "These posts haven’t been saved on this device yet.",
 };
 
 export const burmese: typeof english = {
@@ -230,4 +234,8 @@ export const burmese: typeof english = {
   memberProfileDemo: "ဒါက နမူနာ ပရိုဖိုင်ပါ။ အဖွဲ့ဝင် ပရိုဖိုင် အပြည့်အစုံကို မကြာခင် ထည့်ပေးပါမယ်။",
   backToCommunity: "အသိုင်းအဝိုင်းသို့ ပြန်မယ်",
   charactersLeft: (n) => `စာလုံး ${n} လုံး ကျန်ပါတယ်`,
+  offlineStrip: "အင်တာနက် မရှိပါ။ သိမ်းထားတဲ့ စာမျက်နှာနဲ့ ပို့စ်တွေကို ပြနေပါတယ်။",
+  offlineAction: "ဒါအတွက် အင်တာနက် လိုပါတယ်။",
+  savedPosts: (time) => `${time} က သိမ်းထားတဲ့ ပို့စ်များ`,
+  notSavedYet: "ဒီပို့စ်တွေကို ဒီဖုန်းထဲမှာ မသိမ်းရသေးပါ။",
 };

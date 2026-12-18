@@ -2,15 +2,22 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { Heart, LogIn, MessageCircle, RefreshCw, Search, Trash, UserRound, VenetianMask } from "lucide-react";
+import { Heart, LogIn, MessageCircle, RefreshCw, Search, Trash, UserRound, VenetianMask, WifiOff } from "lucide-react";
 import type { PublicComment, PublicPost } from "@/lib/community";
 import { burmese, type english } from "./copy";
-import { useLanguage } from "./shared";
+import { setConnection, useLanguage, useOnline } from "./shared";
 
 type Copy = typeof english;
 export type OpenProfile = (author: { name: string; isMine: boolean }) => void;
 type Sort = "newest" | "liked";
-type FeedState = { status: "loading" | "ready" | "error"; posts: PublicPost[]; hasMore: boolean; loadedAt: number };
+// savedAt: set when the service worker answered from this device's saved copy (offline).
+type FeedState = {
+  status: "loading" | "ready" | "error" | "unsaved";
+  posts: PublicPost[];
+  hasMore: boolean;
+  loadedAt: number;
+  savedAt: string | null;
+};
 
 const POST_LIMIT = 2000;
 const COMMENT_LIMIT = 1000;
@@ -22,29 +29,65 @@ class ApiError extends Error {
   }
 }
 
-// null = no error, "auth" = the session expired, "failed" = anything else.
-type ActionFailure = null | "auth" | "failed";
+// Status 0: the request never reached the server (no connection).
+const OFFLINE = 0;
+
+// null = no error, "auth" = the session expired, "offline" = no connection, "failed" = anything else.
+type ActionFailure = null | "auth" | "offline" | "failed";
 
 function failureOf(error: unknown): ActionFailure {
-  return error instanceof ApiError && error.status === 401 ? "auth" : "failed";
+  if (!(error instanceof ApiError)) return "failed";
+  return error.status === 401 ? "auth" : error.status === OFFLINE ? "offline" : "failed";
+}
+
+/** Reads what the service worker says about a response and updates the shared connection state. */
+function checkSaved(response: Response) {
+  if (response.headers.get("x-atu-offline")) {
+    setConnection(false);
+    throw new ApiError(OFFLINE);
+  }
+  const savedAt = response.headers.get("x-atu-saved-at");
+  setConnection(!savedAt);
+  return savedAt;
+}
+
+async function request(url: string, init?: RequestInit) {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    if (init?.signal?.aborted) throw error;
+    setConnection(false);
+    throw new ApiError(OFFLINE);
+  }
 }
 
 function ActionError({ failure, t, className }: { failure: ActionFailure; t: Copy; className?: string }) {
   if (!failure) return null;
   return (
     <p role="alert" className={className}>
-      {failure === "auth" ? <Link href="/auth/sign-in">{t.signInToInteract}</Link> : t.actionError}
+      {failure === "auth" ? <Link href="/auth/sign-in">{t.signInToInteract}</Link> : failure === "offline" ? t.offlineAction : t.actionError}
     </p>
   );
 }
 
 async function send<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
+  const response = await request(url, {
     ...init,
     headers: init?.body ? { "Content-Type": "application/json" } : undefined,
   });
+  checkSaved(response);
   if (!response.ok) throw new ApiError(response.status);
   return response.json() as Promise<T>;
+}
+
+function savedTime(iso: string, locale: string) {
+  const date = new Date(iso);
+  const sameDay = date.toDateString() === new Date().toDateString();
+  try {
+    return date.toLocaleString(locale, sameDay ? { hour: "numeric", minute: "2-digit" } : { dateStyle: "medium", timeStyle: "short" });
+  } catch {
+    return date.toLocaleString();
+  }
 }
 
 function feedUrl(search: string, sort: Sort, offset: number) {
@@ -86,7 +129,8 @@ export default function CommunityFeed({ signedIn, name, onOpenProfile }: { signe
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>("newest");
   const [reloadKey, setReloadKey] = useState(0);
-  const [feed, setFeed] = useState<FeedState>({ status: "loading", posts: [], hasMore: false, loadedAt: 0 });
+  const [feed, setFeed] = useState<FeedState>({ status: "loading", posts: [], hasMore: false, loadedAt: 0, savedAt: null });
+  const online = useOnline();
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(false);
   const [posted, setPosted] = useState(false);
@@ -97,20 +141,23 @@ export default function CommunityFeed({ signedIn, name, onOpenProfile }: { signe
   useEffect(() => {
     const current = ++generation.current;
     const controller = new AbortController();
-    fetch(feedUrl(search, sort, 0), { signal: controller.signal })
+    let savedAt: string | null = null;
+    request(feedUrl(search, sort, 0), { signal: controller.signal })
       .then(response => {
-        if (!response.ok) throw new Error(`Request failed with ${response.status}`);
+        savedAt = checkSaved(response);
+        if (!response.ok) throw new ApiError(response.status);
         return response.json() as Promise<{ posts: PublicPost[]; hasMore: boolean }>;
       })
       .then(data => {
         if (current !== generation.current) return;
-        setFeed({ status: "ready", posts: data.posts, hasMore: data.hasMore, loadedAt: Date.now() });
+        setFeed({ status: "ready", posts: data.posts, hasMore: data.hasMore, loadedAt: Date.now(), savedAt });
         setLoadingMore(false);
         setMoreError(false);
       })
-      .catch(() => {
+      .catch(error => {
         if (controller.signal.aborted || current !== generation.current) return;
-        setFeed(previous => ({ ...previous, status: "error" }));
+        const unsaved = error instanceof ApiError && error.status === OFFLINE;
+        setFeed(previous => ({ ...previous, status: unsaved ? "unsaved" : "error" }));
       });
     return () => controller.abort();
   }, [search, sort, reloadKey]);
@@ -185,10 +232,11 @@ export default function CommunityFeed({ signedIn, name, onOpenProfile }: { signe
   }
 
   const filtered = Boolean(search);
-  const { status, posts, hasMore, loadedAt } = feed;
+  const { status, posts, hasMore, loadedAt, savedAt } = feed;
   const announcement =
     status === "loading" ? t.loadingPosts :
     status === "error" ? t.feedError :
+    status === "unsaved" ? t.notSavedYet :
     posted ? t.posted :
     posts.length === 0 ? (filtered ? t.noMatches : t.emptyFeed) :
     `${t.posts}: ${posts.length}`;
@@ -196,7 +244,7 @@ export default function CommunityFeed({ signedIn, name, onOpenProfile }: { signe
   return (
     <div className="community-feed">
       {signedIn ? (
-        <Composer t={t} name={name} onPosted={handlePosted} />
+        <Composer t={t} name={name} online={online} onPosted={handlePosted} />
       ) : (
         <div className="feed-signin">
           <Link className="secondary" href="/auth/sign-in"><LogIn size={18} />{t.signInToPost}</Link>
@@ -212,12 +260,14 @@ export default function CommunityFeed({ signedIn, name, onOpenProfile }: { signe
             maxLength={100}
             placeholder={t.searchPosts}
             aria-label={t.searchPosts}
+            disabled={!online}
+            title={online ? undefined : t.offlineAction}
             onChange={e => changeQuery(e.target.value)}
           />
         </div>
         <label className="feed-sort">
           <span>{t.sortLabel}</span>
-          <select value={sort} onChange={e => changeSort(e.target.value as Sort)}>
+          <select value={sort} disabled={!online} title={online ? undefined : t.offlineAction} onChange={e => changeSort(e.target.value as Sort)}>
             <option value="newest">{t.sortNewest}</option>
             <option value="liked">{t.sortLiked}</option>
           </select>
@@ -229,7 +279,16 @@ export default function CommunityFeed({ signedIn, name, onOpenProfile }: { signe
 
       <p className="sr-only" aria-live="polite">{announcement}</p>
 
-      {status === "error" ? (
+      {savedAt && status !== "unsaved" && (
+        <p className="feed-saved"><WifiOff size={16} aria-hidden="true" />{t.savedPosts(savedTime(savedAt, locale))}</p>
+      )}
+
+      {status === "unsaved" ? (
+        <div className="feed-state">
+          <p role="alert">{t.notSavedYet}</p>
+          <button type="button" className="secondary" onClick={reload}>{t.retry}</button>
+        </div>
+      ) : status === "error" ? (
         <div className="feed-state">
           <p role="alert">{t.feedError}</p>
           <button type="button" className="secondary" onClick={reload}>{t.retry}</button>
@@ -251,6 +310,7 @@ export default function CommunityFeed({ signedIn, name, onOpenProfile }: { signe
                   locale={locale}
                   now={loadedAt}
                   signedIn={signedIn}
+                  online={online}
                   onPatch={patchPost}
                   onRemove={removePost}
                 />
@@ -259,7 +319,7 @@ export default function CommunityFeed({ signedIn, name, onOpenProfile }: { signe
           </ul>
           {moreError && <p role="alert" className="feed-error">{t.feedError}</p>}
           {hasMore && (
-            <button type="button" className="secondary feed-more" disabled={loadingMore || status === "loading"} onClick={loadMore}>
+            <button type="button" className="secondary feed-more" disabled={!online || loadingMore || status === "loading"} title={online ? undefined : t.offlineAction} onClick={loadMore}>
               {loadingMore ? t.loadingPosts : t.loadMore}
             </button>
           )}
@@ -274,7 +334,7 @@ function Counter({ id, length, limit, t }: { id: string; length: number; limit: 
   return left <= SHOW_COUNTER_AT ? <small id={id} className="feed-count">{t.charactersLeft(left)}</small> : null;
 }
 
-function Composer({ t, name, onPosted }: { t: Copy; name: string; onPosted: () => void }) {
+function Composer({ t, name, online, onPosted }: { t: Copy; name: string; online: boolean; onPosted: () => void }) {
   const [body, setBody] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [sending, setSending] = useState(false);
@@ -319,8 +379,9 @@ function Composer({ t, name, onPosted }: { t: Copy; name: string; onPosted: () =
           {t.postAs(anonymous ? t.author : name)}
         </span>
         <Counter id="feed-compose-count" length={body.length} limit={POST_LIMIT} t={t} />
-        <button className="primary" disabled={sending || !body.trim()}>{sending ? t.posting : t.postButton}</button>
+        <button className="primary" disabled={!online || sending || !body.trim()}>{sending ? t.posting : t.postButton}</button>
       </div>
+      {!online && <p className="feed-offline-hint">{t.offlineAction}</p>}
       <ActionError failure={error} t={t} />
     </form>
   );
@@ -332,6 +393,7 @@ type PostItemProps = {
   locale: string;
   now: number;
   signedIn: boolean;
+  online: boolean;
   onPatch: (id: string, patch: Partial<PublicPost> | ((post: PublicPost) => Partial<PublicPost>)) => void;
   onRemove: (id: string) => void;
   onOpenProfile: OpenProfile;
@@ -370,10 +432,11 @@ function AuthorBadge({ author, isMine, iconSize, t, onOpenProfile, children }: {
   );
 }
 
-function PostItem({ post, t, locale, now, signedIn, onPatch, onRemove, onOpenProfile }: PostItemProps) {
+function PostItem({ post, t, locale, now, signedIn, online, onPatch, onRemove, onOpenProfile }: PostItemProps) {
+  const offlineTitle = online ? undefined : t.offlineAction;
   const [open, setOpen] = useState(false);
   const [comments, setComments] = useState<PublicComment[] | null>(null);
-  const [commentsStatus, setCommentsStatus] = useState<"idle" | "loading" | "error">("idle");
+  const [commentsStatus, setCommentsStatus] = useState<"idle" | "loading" | "error" | "unsaved">("idle");
   const [commentsLoadedAt, setCommentsLoadedAt] = useState(now);
   const [likePending, setLikePending] = useState(false);
   const [error, setError] = useState<ActionFailure>(null);
@@ -386,8 +449,8 @@ function PostItem({ post, t, locale, now, signedIn, onPatch, onRemove, onOpenPro
       setComments(data.comments);
       setCommentsLoadedAt(Date.now());
       setCommentsStatus("idle");
-    } catch {
-      setCommentsStatus("error");
+    } catch (caught) {
+      setCommentsStatus(failureOf(caught) === "offline" ? "unsaved" : "error");
     }
   }
 
@@ -452,7 +515,7 @@ function PostItem({ post, t, locale, now, signedIn, onPatch, onRemove, onOpenPro
           </small>
         </AuthorBadge>
         {post.isMine && (
-          <button type="button" className="feed-icon" aria-label={t.deletePost} title={t.deletePost} onClick={deletePost}>
+          <button type="button" className="feed-icon" aria-label={t.deletePost} title={offlineTitle ?? t.deletePost} disabled={!online} onClick={deletePost}>
             <Trash size={18} />
           </button>
         )}
@@ -467,7 +530,8 @@ function PostItem({ post, t, locale, now, signedIn, onPatch, onRemove, onOpenPro
             className="feed-like"
             aria-pressed={post.likedByMe}
             aria-label={`${t.like}, ${t.likes(post.likeCount)}`}
-            title={post.likedByMe ? t.unlike : t.like}
+            title={offlineTitle ?? (post.likedByMe ? t.unlike : t.like)}
+            disabled={!online}
             onClick={toggleLike}
           >
             <Heart size={18} fill={post.likedByMe ? "currentColor" : "none"} aria-hidden="true" />
@@ -487,9 +551,9 @@ function PostItem({ post, t, locale, now, signedIn, onPatch, onRemove, onOpenPro
 
       <div id={commentsId} className="feed-comments" hidden={!open}>
         {commentsStatus === "loading" && <p>{t.loadingPosts}</p>}
-        {commentsStatus === "error" && (
+        {(commentsStatus === "error" || commentsStatus === "unsaved") && (
           <div className="feed-state">
-            <p role="alert">{t.actionError}</p>
+            <p role="alert">{commentsStatus === "unsaved" ? t.offlineAction : t.actionError}</p>
             <button type="button" className="secondary" onClick={loadComments}>{t.retry}</button>
           </div>
         )}
@@ -507,7 +571,7 @@ function PostItem({ post, t, locale, now, signedIn, onPatch, onRemove, onOpenPro
                     </small>
                   </AuthorBadge>
                   {comment.isMine && (
-                    <button type="button" className="feed-icon" aria-label={t.deleteComment} title={t.deleteComment} onClick={() => deleteComment(comment.id)}>
+                    <button type="button" className="feed-icon" aria-label={t.deleteComment} title={offlineTitle ?? t.deleteComment} disabled={!online} onClick={() => deleteComment(comment.id)}>
                       <Trash size={16} />
                     </button>
                   )}
@@ -517,13 +581,13 @@ function PostItem({ post, t, locale, now, signedIn, onPatch, onRemove, onOpenPro
             ))}
           </ul>
         )}
-        {signedIn && open && comments !== null && <CommentForm postId={post.id} t={t} onAdded={addComment} />}
+        {signedIn && open && comments !== null && <CommentForm postId={post.id} t={t} online={online} onAdded={addComment} />}
       </div>
     </article>
   );
 }
 
-function CommentForm({ postId, t, onAdded }: { postId: string; t: Copy; onAdded: (comment: PublicComment) => void }) {
+function CommentForm({ postId, t, online, onAdded }: { postId: string; t: Copy; online: boolean; onAdded: (comment: PublicComment) => void }) {
   const [body, setBody] = useState("");
   const [anonymous, setAnonymous] = useState(false);
   const [sending, setSending] = useState(false);
@@ -567,8 +631,9 @@ function CommentForm({ postId, t, onAdded }: { postId: string; t: Copy; onAdded:
           {t.commentAnonymously}
         </label>
         <Counter id={countId} length={body.length} limit={COMMENT_LIMIT} t={t} />
-        <button className="primary" disabled={sending || !body.trim()}>{sending ? t.posting : t.replyButton}</button>
+        <button className="primary" disabled={!online || sending || !body.trim()}>{sending ? t.posting : t.replyButton}</button>
       </div>
+      {!online && <p className="feed-offline-hint">{t.offlineAction}</p>}
       <ActionError failure={error} t={t} />
     </form>
   );

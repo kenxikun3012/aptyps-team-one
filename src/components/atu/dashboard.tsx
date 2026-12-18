@@ -6,11 +6,11 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft, ArrowRight, Bell, Bookmark, Check, ChevronRight, Coffee,
   FolderOpen, LogOut, MessageCircle, MessagesSquare, Mic, PanelLeftClose,
-  PanelLeftOpen, PlayCircle, Search, UserRound,
+  PanelLeftOpen, PlayCircle, Search, UserRound, WifiOff,
 } from "lucide-react";
 import { sections, type Screen } from "./copy";
 import CommunityFeed, { type OpenProfile } from "./community-feed";
-import { Brand, CourseCover, Language, StudyPhoto, ThemeToggle, Progress, icons, useLanguage } from "./shared";
+import { Brand, CourseCover, Language, StudyPhoto, ThemeToggle, Progress, clearSavedData, icons, useLanguage, useOnline } from "./shared";
 
 type Props = {
   initial?: Screen;
@@ -27,6 +27,7 @@ type CommunityTab = (typeof communityTabs)[number]["id"];
 export default function Dashboard({ initial = "home", member }: Props) {
   const t = useLanguage();
   const router = useRouter();
+  const online = useOnline();
   const name = member ? member.name || t.profile : t.learner;
   const [screen, setScreen] = useState(initial);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -72,7 +73,10 @@ export default function Dashboard({ initial = "home", member }: Props) {
       const { authClient } = await import("@/lib/auth/client");
       const result = await authClient.signOut();
       if (result.error) setError(true);
-      else router.replace("/");
+      else {
+        await clearSavedData();
+        router.replace("/");
+      }
     } catch {
       setError(true);
     }
@@ -129,6 +133,7 @@ export default function Dashboard({ initial = "home", member }: Props) {
           <button className="avatar" aria-label={t.profile} onClick={() => visit("profile")}><UserRound size={21} /></button>
         </header>
         <main ref={content} tabIndex={-1}>
+          {!online && <p className="offline-strip" role="status"><WifiOff size={17} aria-hidden="true" />{t.offlineStrip}</p>}
           {screen !== "community" && (
             <div className="title-line">
               {screen !== "home" && <button className="back" onClick={() => visit(viewedProfile ? "community" : "home")} aria-label={viewedProfile ? t.backToCommunity : t.back}><ArrowLeft /></button>}

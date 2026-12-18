@@ -20,8 +20,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     eq(roomParticipants.id, participantId), eq(roomParticipants.roomId, id),
   )).limit(1);
   if (!participant) return NextResponse.json({ error: "Participant not found" }, { status: 404 });
-  if (participant.role === "host") return badRequest("The host cannot be changed.");
   const isSelfMuteAction = parsed.data.action === "mute" || parsed.data.action === "unmute";
+  if (participant.role === "host" && !(isSelfMuteAction && participant.userId === auth.user.id)) {
+    return badRequest("The host cannot be changed.");
+  }
   const isSelfDemoteAction = parsed.data.action === "demote" && participant.userId === auth.user.id;
   if (room.hostId !== auth.user.id && !(isSelfMuteAction && participant.userId === auth.user.id) && !isSelfDemoteAction) {
     return forbidden("Only the host can manage participants.");

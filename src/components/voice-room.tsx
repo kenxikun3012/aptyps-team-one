@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -128,7 +128,7 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
   const agora = useRef<AgoraVoiceClient | null>(null);
   const joined = useRef(false);
   const requestedJoin = useRef(false);
-  const connectedRole = useRef<Role | null>(null);
+  const [connectedRole, setConnectedRole] = useState<Role | null>(null);
   const remoteUids = useRef(new Set<string | number>());
   const [removed, setRemoved] = useState(false);
   const [profileSelection, setProfileSelection] = useState<ProfileSelection>({ profileType: "main", secondaryProfileId: null });
@@ -268,18 +268,21 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
       .catch(() => setError("Unable to join this room."));
   }, [room, current, roomId, refresh, profileSelection]);
 
+  const showConnected = useEffectEvent(() => setNotice(copy.connectedNotice));
+  // Live updates replace the participant object even while Agora is still joining.
+  const audioParticipantId = room?.status === "live" ? current?.id : undefined;
   useEffect(() => {
-    if (!room || !current || joined.current) return;
+    if (!audioParticipantId || joined.current) return;
     let cancelled = false;
     async function connect() {
       try {
-        const role = current?.role;
-        if (!role) return;
         const tokenResponse = await fetch(`/api/rooms/${roomId}/token`, {
           method: "POST",
         });
         const tokenData = await tokenResponse.json();
+        if (cancelled) return;
         if (!tokenResponse.ok) throw new Error(tokenData.error ?? "Unable to authorize audio.");
+        const role: Role = tokenData.role;
         const client = new AgoraVoiceClient({
           onRemoteUser: (user) => {
             if (remoteUids.current.has(user.uid)) return;
@@ -319,8 +322,8 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
         if (!cancelled) {
           agora.current = client;
           joined.current = true;
-          connectedRole.current = role;
-          setNotice(copy.connectedNotice);
+          setConnectedRole(role);
+          showConnected();
         } else await client.leave();
       } catch (connectError) {
         if (!cancelled) {
@@ -332,15 +335,15 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [room, current, roomId, copy.connectedNotice]);
+  }, [audioParticipantId, roomId]);
 
   useEffect(() => {
     if (
       !current ||
       !joined.current ||
       !agora.current ||
-      !connectedRole.current ||
-      current.role === connectedRole.current
+      !connectedRole ||
+      current.role === connectedRole
     ) {
       return;
     }
@@ -358,7 +361,7 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
         } else {
           await agora.current?.becomeHost();
         }
-        if (!cancelled) connectedRole.current = nextRole;
+        if (!cancelled) setConnectedRole(nextRole);
       } catch (transitionError) {
         if (!cancelled) {
           setError(
@@ -371,7 +374,7 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [current, roomId]);
+  }, [current, roomId, connectedRole]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -413,7 +416,7 @@ function VoiceRoomContent({ roomId }: { roomId: string }) {
         setNotice(copy.endedNotice);
         void agora.current?.leave();
         joined.current = false;
-        connectedRole.current = null;
+        setConnectedRole(null);
       }
       const liveParticipants = rows.filter((row) => row.kind === "participant");
       const liveRequests = rows.filter((row) => row.kind === "request");

@@ -974,7 +974,7 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp,image/gif"
-                        className="hidden"
+                        aria-label={copy.attachImage}
                         onChange={(event) => setSelectedFile(event.target.files?.[0] ?? null)}
                       />
                     </label>
@@ -990,6 +990,7 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
                       rows={1}
                       maxLength={2000}
                       placeholder={copy.writePlaceholder}
+                      aria-label={copy.writePlaceholder}
                     />
                     <button
                       type="submit"

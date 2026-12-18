@@ -354,6 +354,14 @@ function Composer({ t, name, locale, onPosted, onCancel }: { t: Copy; name: stri
   const [error, setError] = useState<ActionFailure>(null);
   const my = locale === "my";
 
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    node.querySelector("textarea")?.focus();
+    return () => node.close();
+  }, []);
+
   function makeLocalPost(text: string): FeedPost {
     return {
       id: `local-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -403,18 +411,27 @@ function Composer({ t, name, locale, onPosted, onCancel }: { t: Copy; name: stri
   }
 
   return (
-    <div className="community-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !sending) onCancel(); }}>
-      <form className="community-create-modal" onSubmit={submit} aria-busy={sending} role="dialog" aria-modal="true" aria-labelledby="create-post-title">
+    <dialog
+      ref={dialog}
+      className="community-modal-backdrop"
+      aria-labelledby="create-post-title"
+      onCancel={event => {
+        event.preventDefault();
+        if (!sending) onCancel();
+      }}
+      onMouseDown={event => { if (event.target === event.currentTarget && !sending) onCancel(); }}
+    >
+      <form className="community-create-modal" onSubmit={submit} aria-busy={sending}>
         <header><div><small>{my ? "ATU HLAN · အသိုင်းအဝိုင်း" : "ATU HLAN · COMMUNITY"}</small><h2 id="create-post-title">{my ? "ပို့စ်အသစ် ဖန်တီးရန်" : "Create a post"}</h2></div><button type="button" className="community-modal-close" onClick={onCancel} aria-label={my ? "ပိတ်ရန်" : "Close"}><X size={19} /></button></header>
         <div className="community-post-as">{anonymous ? <VenetianMask size={18} /> : <UserRound size={18} />}{t.postAs(anonymous ? t.author : name)}<span>{my ? "ဒေသတွင်းသာ" : "Local preview"}</span></div>
-        <textarea value={body} maxLength={POST_LIMIT} placeholder={t.composePlaceholder} aria-label={t.composePlaceholder} onChange={event => setBody(event.target.value)} autoFocus />
+        <textarea value={body} maxLength={POST_LIMIT} placeholder={t.composePlaceholder} aria-label={t.composePlaceholder} onChange={event => setBody(event.target.value)} />
         <label className="community-photo-upload"><ImagePlus size={19} /><span>{my ? "ဓာတ်ပုံထည့်ရန်" : "Add a photo"}<small>{my ? "ဓာတ်ပုံပါသော ပို့စ်များကို ဤစက်တွင် သိမ်းဆည်းမည်" : "Photo posts are saved on this device only"}</small></span><input type="file" accept="image/*" onChange={event => choosePhoto(event.target.files?.[0])} /></label>
         {photo && <div className="community-photo-preview"><Image src={photo} alt={photoName || (my ? "ရွေးထားသော ဓာတ်ပုံ" : "Selected photo preview")} fill unoptimized sizes="(max-width: 700px) 90vw, 520px" /><button type="button" onClick={() => choosePhoto()} aria-label={my ? "ဓာတ်ပုံဖယ်ရှားရန်" : "Remove photo"}><X size={17} /></button></div>}
         <label className="community-anonymous-toggle"><input type="checkbox" checked={anonymous} onChange={event => setAnonymous(event.target.checked)} />{t.postAnonymously}</label>
         <ActionError failure={error} t={t} />
         <footer><button type="button" className="secondary" onClick={onCancel} disabled={sending}>{my ? "မလုပ်တော့ပါ" : "Cancel"}</button><button type="submit" className="primary" disabled={sending || !body.trim()}>{sending ? t.posting : t.postButton}</button></footer>
       </form>
-    </div>
+    </dialog>
   );
 }
 

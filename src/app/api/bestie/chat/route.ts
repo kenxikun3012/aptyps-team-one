@@ -174,7 +174,6 @@ export async function POST(req: Request) {
         } catch {
           if (!abort.signal.aborted)
             emit({ type: "error", text: "Bestie could not finish this reply. Please try again." });
-}. Please try again." });
         } finally {
           clearTimeout(timer);
           req.signal.removeEventListener("abort", cancel);

@@ -24,7 +24,7 @@ function allowed(key: string) {
   return true;
 }
 export async function GET() {
-  return Response.json({ configured: !!process.env.OPENROUTER_API_KEY });
+  return Response.json({ configured: !!process.env.DEEPSEEK_API_KEY });
 }
 export async function POST(req: Request) {
   try {
@@ -41,8 +41,10 @@ export async function POST(req: Request) {
     const messages = validatedMessages(body?.messages);
     if (!messages) return Response.json({ error: "Invalid or oversized conversation." }, { status: 400 });
     const user = await account(req);
-    const real = !!process.env.OPENROUTER_API_KEY && !!user;
-    if (real && !allowed(user!.id))
+    const real = !!process.env.DEEPSEEK_API_KEY &&
+  (!!user || (process.env.NODE_ENV === "development" &&
+    process.env.BESTIE_LOCAL_GUEST_AI === "true"));
+    if (real && !allowed(user?.id ?? "local-guest"))
       return Response.json({ error: "Please wait a minute before trying again." }, { status: 429 });
     let id: string | null = null;
     let personal = "";
@@ -79,7 +81,7 @@ export async function POST(req: Request) {
             notes: data.memories.slice(0, 12).map((m) => m.content),
           });
     }
-    const model = process.env.OPENROUTER_MODEL || defaultModel;
+    const model = process.env.DEEPSEEK_MODEL || defaultModel;
     const encoder = new TextEncoder();
     const abort = new AbortController();
     const cancel = () => abort.abort();
@@ -99,23 +101,21 @@ export async function POST(req: Request) {
             answer = demoReply(messages);
             emit({ type: "delta", text: answer });
           } else {
-            const base = (process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1").replace(
+            const base = (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(
               /\/$/,
               "",
             );
-            if (base !== "https://openrouter.ai/api/v1") throw new Error("Invalid API endpoint");
+            if (base !== "https://api.deepseek.com") throw new Error("Invalid API endpoint");
             const response = await fetch(base + "/chat/completions", {
               method: "POST",
               signal: abort.signal,
               headers: {
-                Authorization: "Bearer " + process.env.OPENROUTER_API_KEY,
+                Authorization: "Bearer " + process.env.DEEPSEEK_API_KEY,
                 "Content-Type": "application/json",
-                "X-Title": "Atu Hlan Bestie",
               },
               body: JSON.stringify({
                 model,
-                stream: true,
-                max_tokens: boundedTokens(process.env.BESTIE_MAX_TOKENS),
+                stream: true, thinking: { type: "disabled" }, max_tokens: boundedTokens(process.env.BESTIE_MAX_TOKENS),
                 messages: [
                   {
                     role: "system",
@@ -130,7 +130,7 @@ export async function POST(req: Request) {
                 ],
               }),
             });
-            if (!response.ok || !response.body) throw new Error("Provider unavailable");
+            if (!response.ok || !response.body) throw new Error("Provider unavailable: HTTP " + response.status);
             const reader = response.body.getReader(),
               decoder = new TextDecoder();
             let buffer = "";
@@ -173,7 +173,7 @@ export async function POST(req: Request) {
           emit({ type: "done" });
         } catch {
           if (!abort.signal.aborted)
-            emit({ type: "error", text: "Bestie couldn't finish this reply. Please try again." });
+            emit({ type: "error", text: "Bestie could not finish this reply. Please try again." });
         } finally {
           clearTimeout(timer);
           req.signal.removeEventListener("abort", cancel);

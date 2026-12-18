@@ -481,7 +481,7 @@ function BestieChat({ pathname }: { pathname: string }) {
             {mode === "offline"
               ? tr("Offline · Local scripted replies. Start a new chat to reconnect.", "အင်တာနက်မလို နမူနာအဖြေများ · ပြန်ချိတ်ရန် စကားဝိုင်းအသစ် စပါ။")
               : configured && signed
-              ? tr("AI companion · Messages sent to OpenRouter", "AI အဖော် · OpenRouter သို့ ပို့မည်")
+              ? tr("AI companion · Messages sent to DeepSeek", "AI အဖော် · DeepSeek သို့ ပို့မည်")
               : tr("Demo mode · Scripted replies", "Demo Mode · နမူနာအဖြေများ")}
           </div>
           <div className={styles.scroll}>
@@ -579,7 +579,7 @@ function BestieChat({ pathname }: { pathname: string }) {
                 <h2>{tr("Settings & privacy", "ဆက်တင်နှင့် လုံခြုံမှု")}</h2>
                 <p>
                   Bestie is an AI, not a human or licensed professional. Avoid sharing sensitive information.
-                  Live chats are sent to OpenRouter and its model provider. Guests use temporary scripted
+                  Live chats are sent to DeepSeek. Guests use temporary scripted
                   conversations.
                 </p>
                 <label>

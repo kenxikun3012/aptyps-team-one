@@ -6,6 +6,7 @@ import type { Course, Enrollment } from "./academy-types";
 import type { CourseLesson } from "./lesson-data";
 import { progressFor } from "./academy-storage";
 import styles from "./academy.module.css";
+import { LessonAudioControls } from "./lesson-audio-controls";
 
 export function LearningPage({ course, lessons, enrollment, myanmar, onBack, onSelectLesson, onCompleteLesson }: {
   course: Course;
@@ -38,24 +39,26 @@ export function LearningPage({ course, lessons, enrollment, myanmar, onBack, onS
   return <section className={styles.learningLayout} aria-label={myanmar ? "သင်ခန်းစာဖတ်ရန်" : "Course lesson reader"}>
     <aside className={styles.curriculumPanel}>
       <button className={styles.backButton} onClick={onBack}><ArrowLeft size={16} />{myanmar ? "သင်တန်းသို့ ပြန်ရန်" : "Back to Course"}</button>
-      <div className={styles.curriculumTitle}><BookOpen size={19} /><span>{myanmar ? course.titleMy : course.title}</span></div>
       <div className={styles.progressSummary}><div><span>{myanmar ? "သင်တန်းတိုးတက်မှု" : "Course progress"}</span><strong>{progress}%</strong></div><progress max={100} value={progress} aria-label={myanmar ? "သင်တန်းတိုးတက်မှု" : "Course progress"} /><small>{myanmar ? `သင်ခန်းစာ ${enrollment.completedLessonIds.length} ခု / ${lessons.length} ခု ပြီးဆုံး` : `${enrollment.completedLessonIds.length} of ${lessons.length} lessons completed`}</small></div>
+      <div className={styles.curriculumHeading}><span>{myanmar ? "သင်ရိုးညွှန်းတမ်း" : "Course curriculum"}</span><span>{lessons.length}</span></div>
       <button className={styles.curriculumToggle} aria-expanded={curriculumOpen} onClick={() => setCurriculumOpen(value => !value)}>{myanmar ? "သင်ရိုးညွှန်းတမ်း" : "Course curriculum"}<span>{lessons.length} <span aria-hidden="true">{curriculumOpen ? "−" : "+"}</span></span></button>
       <nav className={`${styles.lessonNav} ${curriculumOpen ? styles.lessonNavOpen : ""}`} aria-label={myanmar ? "သင်ခန်းစာများ" : "Lessons"}>
         {lessons.map((lesson, index) => {
           const isDone = enrollment.completedLessonIds.includes(lesson.id);
           const isCurrent = lesson.id === current.id;
-          return <button key={lesson.id} className={`${styles.lessonNavItem} ${isCurrent ? styles.lessonNavCurrent : ""}`} aria-current={isCurrent ? "step" : undefined} onClick={() => changeLesson(lesson)}>
-            <span className={`${styles.lessonNumber} ${isDone ? styles.lessonNumberDone : ""}`}>{isDone ? <Check size={15} /> : String(index + 1).padStart(2, "0")}</span>
-            <span className={styles.lessonNavCopy}><strong lang={myanmar ? "my" : "en"}>{myanmar ? lesson.titleMy : lesson.title}</strong><small><Clock3 size={12} />{lesson.readingMinutes} {myanmar ? "မိနစ်" : "min"}</small></span>
-          </button>;
+          return <div key={lesson.id} className={`${styles.lessonNavItem} ${isCurrent ? styles.lessonNavCurrent : ""}`}>
+            <button type="button" className={styles.lessonNavSelect} aria-current={isCurrent ? "step" : undefined} onClick={() => changeLesson(lesson)}>
+              <span className={`${styles.lessonNumber} ${isDone ? styles.lessonNumberDone : ""}`}>{isDone ? <Check size={15} /> : String(index + 1).padStart(2, "0")}</span>
+              <span className={styles.lessonNavCopy}><strong lang={myanmar ? "my" : "en"}>{myanmar ? lesson.titleMy : lesson.title}</strong></span>
+            </button>
+          </div>;
         })}
       </nav>
     </aside>
 
     <article className={styles.lessonReader}>
       <div className={styles.lessonKicker}><span>{myanmar ? `သင်ခန်းစာ ${current.index + 1} / ${lessons.length}` : `LESSON ${current.index + 1} OF ${lessons.length}`}</span><span><Clock3 size={14} />{current.readingMinutes} {myanmar ? "မိနစ် ဖတ်ချိန်" : "min read"}</span></div>
-      <h1 lang={myanmar ? "my" : "en"}>{myanmar ? current.titleMy : current.title}</h1>
+      <div className={styles.lessonTitleWithAudio}><h1 lang={myanmar ? "my" : "en"}>{myanmar ? current.titleMy : current.title}</h1><LessonAudioControls courseId={course.id} lesson={current} myanmar={myanmar} /></div>
       <section className={styles.objectiveBlock}><h2><Target size={19} />{myanmar ? "သင်ယူမှုရည်ရွယ်ချက်များ" : "Learning objectives"}</h2><ul>{current.objectives.map(item => <li key={item.en}><CheckCircle2 size={16} />{myanmar ? item.my : item.en}</li>)}</ul></section>
       <section className={styles.readingSection}><h2><BookOpen size={19} />{myanmar ? "သင်ခန်းစာမိတ်ဆက်" : "Introduction"}</h2><p>{myanmar ? current.introduction.my : current.introduction.en}</p></section>
       <section className={styles.readingSection}><h2><BookOpen size={19} />{myanmar ? "အသေးစိတ်ရှင်းလင်းချက်" : "Detailed explanation"}</h2>{current.explanation.map(paragraph => <p key={paragraph.en}>{myanmar ? paragraph.my : paragraph.en}</p>)}</section>

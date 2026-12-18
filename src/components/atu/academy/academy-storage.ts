@@ -48,6 +48,24 @@ export function parseEnrollments(snapshot: string): Enrollment[] {
   } catch { return []; }
 }
 
+export function getLegacyEnrollments(userId?: string): Enrollment[] {
+  const byCourse = new Map<string, Enrollment>();
+  const snapshots = [getAcademySnapshot(ACADEMY_STORAGE_KEY), ...(userId ? [getAcademySnapshot(academyStorageKey(userId))] : [])];
+  for (const item of snapshots.flatMap(parseEnrollments)) {
+    const previous = byCourse.get(item.courseId);
+    if (!previous) { byCourse.set(item.courseId, item); continue; }
+    const itemIsNewer = Boolean(item.lastAccessedAt && (!previous.lastAccessedAt || item.lastAccessedAt > previous.lastAccessedAt));
+    byCourse.set(item.courseId, {
+      ...(itemIsNewer ? item : previous),
+      completedLessonIds: [...new Set([...previous.completedLessonIds, ...item.completedLessonIds])],
+      completed: previous.completed || item.completed,
+      completedAt: previous.completedAt ?? item.completedAt,
+      enrolledAt: previous.enrolledAt < item.enrolledAt ? previous.enrolledAt : item.enrolledAt,
+    });
+  }
+  return [...byCourse.values()];
+}
+
 export function progressFor(enrollment: Enrollment | undefined, lessonCount: number) {
   if (!enrollment || lessonCount === 0) return 0;
   return Math.round(Math.min(enrollment.completedLessonIds.length, lessonCount) / lessonCount * 100);

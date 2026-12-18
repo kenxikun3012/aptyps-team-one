@@ -7,7 +7,7 @@ import { FeatureShell } from "./atu/feature-shell";
 
 type Group = { id: string; name: string; description: string; category: string; visibility: "public" | "private"; joinPolicy: "open" | "approval" | "invite_only" };
 
-export function DiscussionGroupDirectory() {
+export function DiscussionGroupDirectory({ embedded = false }: { embedded?: boolean }) {
   const [groups, setGroups] = useState<Group[]>([]);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
@@ -23,8 +23,7 @@ export function DiscussionGroupDirectory() {
     return () => controller.abort();
   }, [query]);
 
-  return <FeatureShell active="groups" eyebrow="Community" title="Community">
-    <section className="community-view" aria-labelledby="group-directory-title">
+  const content = <section className="community-view" aria-labelledby="group-directory-title">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div><p className="eyebrow">Discussion groups</p><h2 id="group-directory-title" className="mt-2 text-3xl sm:text-4xl">Find your people</h2><p className="mt-3 max-w-xl text-base">Join conversations where your interests, questions, and next ideas have a place to grow.</p></div>
         <Link href="/groups/new" className="primary shrink-0"><Plus size={17} />Create a group</Link>
@@ -36,6 +35,6 @@ export function DiscussionGroupDirectory() {
         {loading && <div className="glass p-12 text-center text-sm md:col-span-2 xl:col-span-3">Loading groups…</div>}
         {!loading && !groups.length && !error && <div className="glass p-12 text-center md:col-span-2 xl:col-span-3"><div className="app-icon community mx-auto"><MessageCircle /></div><h2 className="mt-4 text-lg">No groups found yet</h2><p className="mt-2 text-sm">Create a welcoming space for an interest you care about.</p><Link href="/groups/new" className="primary mt-5">Create the first group <ArrowRight size={16} /></Link></div>}
       </section>
-    </section>
-  </FeatureShell>;
+    </section>;
+  return embedded ? content : <FeatureShell active="groups" eyebrow="Community" title="Community">{content}</FeatureShell>;
 }

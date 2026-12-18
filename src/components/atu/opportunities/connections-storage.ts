@@ -11,6 +11,7 @@ export function initialConnections(): ConnectionsData {
       "demo-nandar-hlaing": [
         { id: "seed-1", body: "မင်္ဂလာပါ။ ဒီဇိုင်းနဲ့ လက်ရာစုစည်းမှုကို စိတ်ဝင်စားပါတယ်။", sentAt: "2026-12-17T09:00:00.000Z", from: "them" },
         { id: "seed-2", body: "Thanks! I would love to exchange ideas about small business websites.", sentAt: "2026-12-17T11:10:00.000Z", from: "me" },
+        { id: "seed-3", body: "အတူတူစီးပွါးရေးအကြောင်းလေးတွေ ဆွေးနွှေးချင်လား", sentAt: "2026-12-17T12:00:00.000Z", from: "them" },
       ],
     },
     reported: [],
@@ -27,7 +28,21 @@ export function subscribeConnections(listener: () => void) {
 }
 
 export function getConnectionsSnapshot(key: string) {
-  try { return localStorage.getItem(key) ?? JSON.stringify(initialConnections()); } catch { return JSON.stringify(initialConnections()); }
+  try {
+    const snapshot = localStorage.getItem(key);
+    if (!snapshot) return JSON.stringify(initialConnections());
+    const saved = parseConnections(snapshot);
+    const starterMessages = initialConnections().messages["demo-nandar-hlaing"];
+    const savedMessages = saved.messages["demo-nandar-hlaing"] ?? [];
+    const mergedMessages = new Map([...starterMessages, ...savedMessages].map((message) => [message.id, message]));
+    return JSON.stringify({
+      ...saved,
+      messages: {
+        ...saved.messages,
+        "demo-nandar-hlaing": [...mergedMessages.values()].sort((left, right) => left.sentAt.localeCompare(right.sentAt)),
+      },
+    });
+  } catch { return JSON.stringify(initialConnections()); }
 }
 
 export function getServerConnectionsSnapshot() { return JSON.stringify(initialConnections()); }

@@ -20,7 +20,7 @@ export function CourseCard({ course, myanmar, enrolled, completed = false, progr
         <p className={styles.description} lang={myanmar ? "my" : "en"}>{myanmar ? course.descriptionMy : course.description}</p>
         <p className={styles.instructor}><span className={styles.avatar}>{course.instructor.slice(0, 1)}</span>{course.instructor}<span className={styles.dot}>·</span>{myanmar ? course.levelMy : course.level}</p>
         <div className={styles.cardMeta}>
-          <span><Play size={14} />{myanmar ? "သင်ခန်းစာ ၅ ခု" : "5 lessons"}</span>
+          <span><Play size={14} />{myanmar ? `သင်ခန်းစာ ${course.lessons.length} ခု` : `${course.lessons.length} lessons`}</span>
           <span><Clock3 size={14} />{myanmar ? `${course.duration} မိနစ်` : `${course.duration} min`}</span>
         </div>
         {enrolled && <div className={styles.cardProgress}><div><span>{myanmar ? "တိုးတက်မှု" : "Your progress"}</span><strong>{progress}%</strong></div><progress max={100} value={progress} aria-label={myanmar ? "သင်တန်းတိုးတက်မှု" : "Course progress"} /></div>}

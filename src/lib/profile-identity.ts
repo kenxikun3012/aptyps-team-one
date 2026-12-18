@@ -12,6 +12,10 @@ export const MAX_PROFILE_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export const profileGenderSchema = z.enum(PROFILE_GENDERS);
 export const profileTypeSchema = z.enum(["main", "secondary"]);
+export const profileSelectionSchema = z.object({
+  profileType: profileTypeSchema.default("main"),
+  secondaryProfileId: z.string().uuid().nullable().optional(),
+});
 
 export const mainProfileUpdateSchema = z.object({
   displayName: z.string().trim().min(2, "Display name must be at least 2 characters.").max(80),
@@ -97,6 +101,14 @@ export function isValidProfileAvatarKey(key: string, userId: string): boolean {
   if (!uuidRegex.test(userId)) return false;
   const pattern = new RegExp(`^profiles/${userId}/[0-9a-f-]{36}\\.(jpg|png|webp)$`, "i");
   return pattern.test(key);
+}
+
+export function normalizeProfileSelection(input: unknown) {
+  const parsed = profileSelectionSchema.safeParse(input ?? {});
+  if (!parsed.success) return null;
+  if (parsed.data.profileType === "main") return { profileType: "main" as const, secondaryProfileId: null };
+  if (!parsed.data.secondaryProfileId) return null;
+  return { profileType: "secondary" as const, secondaryProfileId: parsed.data.secondaryProfileId };
 }
 
 export type PublicIdentity = {

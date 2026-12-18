@@ -32,6 +32,7 @@ import { useLanguage } from "./atu/shared";
 import { ShareActions } from "./share-actions";
 import { FeatureShell } from "./atu/feature-shell";
 import styles from "./community.module.css";
+import { ProfileSwitcher, type ProfileSelection } from "./profile-switcher";
 
 type Group = {
   id: string;
@@ -69,8 +70,12 @@ type GroupMember = {
 type Message = {
   id: string;
   groupId: string;
-  senderId: string;
+  senderId?: string;
+  isMine?: boolean;
   senderName?: string;
+  displayName?: string;
+  avatarUrl?: string | null;
+  profileType?: "main" | "secondary";
   body: string | null;
   messageType: "text" | "image" | "system";
   imageKey: string | null;
@@ -160,6 +165,7 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const [reactionCounts, setReactionCounts] = useState<Record<string, Record<string, number>>>({});
   const [myReactions, setMyReactions] = useState<Record<string, string[]>>({});
+  const [profileSelection, setProfileSelection] = useState<ProfileSelection>({ profileType: "main", secondaryProfileId: null });
   const chatBottomRef = useRef<HTMLDivElement | null>(null);
 
   const copy = my
@@ -395,14 +401,14 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
         return rows
           .map((row) => ({
             ...row,
-            senderName: prevMap.get(row.id)?.senderName ?? memberNameById[row.senderId],
+            displayName: prevMap.get(row.id)?.displayName ?? row.displayName,
             imageKey: row.imageKey ?? null,
             createdAt: row.createdAt,
           }))
           .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
       });
     },
-    [memberNameById],
+    [],
   );
 
   async function loadOlder() {
@@ -429,7 +435,7 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
   async function join() {
     setBusy(true);
     setError("");
-    const response = await fetch(`/api/groups/${groupId}/join`, { method: "POST" });
+    const response = await fetch(`/api/groups/${groupId}/join`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(profileSelection) });
     const data = await response.json().catch(() => ({}));
     setBusy(false);
     if (!response.ok) {
@@ -532,6 +538,7 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
         body: body.trim() || undefined,
         imageKey,
         replyToId: replyTo?.id ?? null,
+        ...profileSelection,
       }),
     });
     const data = await response.json().catch(() => ({}));
@@ -597,8 +604,8 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
   }
 
   function senderDisplay(message: Message) {
-    if (currentUserId && message.senderId === currentUserId) return copy.you;
-    return message.senderName || memberNameById[message.senderId] || `Member ${message.senderId.slice(0, 6)}`;
+    if (message.isMine || (currentUserId && message.senderId === currentUserId)) return copy.you;
+    return message.displayName || message.senderName || (message.senderId ? memberNameById[message.senderId] : null) || "Member";
   }
 
   if (loading) {
@@ -738,7 +745,7 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
           </aside>
 
           {/* Main Chat / Preview Panel */}
-          <section className={`${styles.chatMain} ${active && mobileTab !== "chat" ? styles.sidePanelHiddenMobile : ""}`}>
+          <section className={`${styles.chatMain} ${active ? styles.chatWithMessages : ""} ${active && mobileTab !== "chat" ? styles.sidePanelHiddenMobile : ""}`}>
             <header className={styles.chatHeader}>
               <div className={styles.chatHeaderTop}>
                 <div className={styles.chatIdentity}>
@@ -771,7 +778,7 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
                       type="button"
                       className={styles.primaryCta}
                       onClick={() =>
-                        void fetch(`/api/groups/${groupId}/voice-room`, { method: "POST" })
+                        void fetch(`/api/groups/${groupId}/voice-room`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(profileSelection) })
                           .then(async (response) => {
                             const data = await response.json();
                             if (!response.ok) throw new Error(data.error);
@@ -821,7 +828,7 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
                   )}
 
                   {messages.map((message) => {
-                    const isMine = Boolean(currentUserId && message.senderId === currentUserId);
+                    const isMine = Boolean(message.isMine || (currentUserId && message.senderId === currentUserId));
                     const sender = senderDisplay(message);
                     const parentMessage = message.replyToId ? messageById.get(message.replyToId) : undefined;
                     const counts = reactionCounts[message.id] ?? {};
@@ -934,6 +941,7 @@ function DiscussionGroupContent({ groupId }: { groupId: string }) {
                 </div>
 
                 <div className={styles.composerWrap}>
+                  <div className={styles.composerBanner}><ProfileSwitcher value={profileSelection} onChange={setProfileSelection} label={my ? "အဖြစ် ပို့မည်" : "Posting as"} /></div>
                   {replyTo && (
                     <div className={styles.composerBanner}>
                       <span>

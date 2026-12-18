@@ -58,6 +58,19 @@
 .atu .language span[lang="my"] { padding-top: 4px; }
 .atu .theme-toggle { border-radius: 50%; width: 42px; min-height: 42px; justify-content: center; }
 .atu .theme-toggle:hover { background: var(--tint); }
+/* Keep the accessible label out of layout even without Tailwind utilities. */
+.theme-toggle .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.theme-toggle svg { display: block; }
 .to-light, [data-theme="dark"] .to-dark { display: none; }
 [data-theme="dark"] .to-light { display: block; }
 

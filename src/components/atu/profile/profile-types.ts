@@ -5,6 +5,8 @@ export type AcademyProfileRecord = {
   interests: string[];
   existingSkills: string[];
   avatarDataUrl: string;
+  gender?: "female" | "male";
+  phone?: string;
   publicAchievementCourseIds: string[];
   skillProfile?: SkillProfileSettings;
 };
@@ -57,6 +59,8 @@ export const emptyProfile: AcademyProfileRecord = {
   interests: [],
   existingSkills: [],
   avatarDataUrl: "",
+  gender: undefined,
+  phone: "",
   publicAchievementCourseIds: [],
   skillProfile: undefined,
 };

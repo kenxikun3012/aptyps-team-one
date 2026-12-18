@@ -9,6 +9,16 @@
 .hero,.panel,.statCard,.courseCard,.emptyCard { border:1px solid var(--profile-edge); background:linear-gradient(137deg,#ffffffc9,#f4f9ffb7 72%,#e7f2ffb7); box-shadow:0 9px 26px #17467312,inset 0 1px #ffffffa6; backdrop-filter:blur(15px); }
 :global([data-theme="dark"]) .hero,:global([data-theme="dark"]) .panel,:global([data-theme="dark"]) .statCard,:global([data-theme="dark"]) .courseCard,:global([data-theme="dark"]) .emptyCard { background:linear-gradient(137deg,#17304edb,#112846df 72%,#183457dc); box-shadow:0 10px 28px #0003,inset 0 1px #ffffff0c; }
 .hero { display:grid; grid-template-columns:108px minmax(0,1fr) auto; align-items:center; gap:22px; padding:25px clamp(18px,3vw,32px); border-radius:23px; }
+.identityPanel { display:grid; gap:14px; padding:18px 19px; border:1px solid var(--profile-edge); border-radius:19px; background:linear-gradient(137deg,#ffffffc9,#f4f9ffb7 72%,#e7f2ffb7); box-shadow:0 9px 26px #17467312,inset 0 1px #ffffffa6; }
+:global([data-theme="dark"]) .identityPanel { background:linear-gradient(137deg,#17304edb,#112846df 72%,#183457dc); box-shadow:0 10px 28px #0003,inset 0 1px #ffffff0c; }
+.secondaryRow { display:flex; align-items:center; gap:10px; color:var(--profile-ink); }
+.secondaryRow strong,.secondaryRow small { display:block; }
+.secondaryRow small { margin-top:3px; color:var(--profile-muted); font-size:10px; }
+.secondaryAvatar { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; color:#2368b1; background:linear-gradient(145deg,#e8f4ff,#cfe6ff); font-size:12px; font-weight:750; }
+.secondaryForm { display:grid; grid-template-columns:minmax(0,1fr) 150px auto; gap:8px; align-items:center; }
+.secondaryForm input,.secondaryForm select { min-width:0; padding:10px 12px; border:1px solid var(--profile-edge); border-radius:12px; outline:none; color:var(--profile-ink); background:#ffffff91; font:inherit; font-size:12px; }
+:global([data-theme="dark"]) .secondaryForm input,:global([data-theme="dark"]) .secondaryForm select { background:#0b2038a8; }
+.secondaryForm .primaryButton { min-height:38px; }
 .avatarWrap { width:102px; height:102px; overflow:hidden; display:grid; place-items:center; border:4px solid #fff; border-radius:50%; background:linear-gradient(145deg,#c6e1ff,#eef7ff); box-shadow:0 5px 19px #2b6baa2a; }
 .avatar { width:100%; height:100%; object-fit:cover; }
 .avatarFallback { color:#3974b3; }
@@ -89,6 +99,6 @@
 .modal footer { display:flex; justify-content:flex-end; gap:9px; padding-top:2px; }
 .cancelButton { color:var(--profile-ink); background:transparent; }
 @media(max-width:900px) { .courseGrid { grid-template-columns:1fr; } }
-@media(max-width:740px) { .profile { gap:16px; } .hero { grid-template-columns:76px minmax(0,1fr); gap:13px; padding:17px; } .avatarWrap { width:72px; height:72px; } .avatarFallback svg { width:30px; } .heroActions { grid-column:2; } .heroActions button { min-height:35px; } .sectionGrid { grid-template-columns:1fr; } .courseCard { grid-template-columns:125px minmax(0,1fr); } .courseImage { min-height:160px; } }
+@media(max-width:740px) { .profile { gap:16px; } .hero { grid-template-columns:76px minmax(0,1fr); gap:13px; padding:17px; } .avatarWrap { width:72px; height:72px; } .avatarFallback svg { width:30px; } .heroActions { grid-column:2; } .heroActions button { min-height:35px; } .sectionGrid { grid-template-columns:1fr; } .courseCard { grid-template-columns:125px minmax(0,1fr); } .courseImage { min-height:160px; } .secondaryForm { grid-template-columns:1fr; } .secondaryForm .primaryButton { width:max-content; } }
 @media(max-width:520px) { .topLine { align-items:flex-start; } .demo { max-width:220px; line-height:1.5; } .stats { gap:7px; } .statCard { min-height:89px; grid-template-columns:34px 1fr; column-gap:8px; padding:11px 9px; } .statIcon { width:33px; height:33px; border-radius:11px; } .statIcon svg { width:17px; } .statCard strong { font-size:20px; } .statCard > span:last-child { font-size:9px; line-height:1.35; } .courseCard { grid-template-columns:1fr; } .courseImage { min-height:145px; } .emptyCard { flex-wrap:wrap; } .emptyCard p { flex-basis:calc(100% - 58px); } .emptyCard .primaryButton { margin-left:56px; } .courseBody { min-height:160px; } }
 @media(prefers-reduced-motion:reduce) { .profile * { transition-duration:.01ms!important; } }

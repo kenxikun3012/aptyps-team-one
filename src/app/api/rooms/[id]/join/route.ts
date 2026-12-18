@@ -3,8 +3,9 @@ import { and, eq, gt, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { roomParticipants } from "@/db/schema";
 import { badRequest, getParticipant, getRoom, requireAuthenticatedUser, roomIdSchema, uidForUser } from "@/lib/voice-rooms";
+import { resolveOwnedSelection } from "@/lib/profile-service";
 
-export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!roomIdSchema.safeParse(id).success) return badRequest("Invalid room ID");
   const auth = await requireAuthenticatedUser();
@@ -12,10 +13,12 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const room = await getRoom(id);
   if (!room || room.status !== "live") return NextResponse.json({ error: "This room has ended." }, { status: 404 });
   if (room.isPrivate && room.hostId !== auth.user.id) return NextResponse.json({ error: "This room is private." }, { status: 403 });
+  const selection = await resolveOwnedSelection(auth.user.id, await request.json().catch(() => ({})));
+  if (!selection) return badRequest("Invalid profile selection");
 
   const existing = await getParticipant(id, auth.user.id);
   if (existing) {
-    await getDb().update(roomParticipants).set({ lastSeenAt: new Date() }).where(eq(roomParticipants.id, existing.id));
+    await getDb().update(roomParticipants).set({ lastSeenAt: new Date(), profileType: selection.profileType, secondaryProfileId: selection.secondaryProfileId }).where(eq(roomParticipants.id, existing.id));
     return NextResponse.json({ participant: existing });
   }
 
@@ -30,6 +33,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     userId: auth.user.id,
     agoraUid: uidForUser(auth.user.id, id),
     role: "listener",
+    profileType: selection.profileType,
+    secondaryProfileId: selection.secondaryProfileId,
   }).returning();
   return NextResponse.json({ participant }, { status: 201 });
 }

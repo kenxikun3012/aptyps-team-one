@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { discussionGroupMembers } from "@/db/schema";
 import { groupError, groupIdSchema, requireGroupMember } from "@/lib/discussion-groups";
-import { resolveDisplayNames } from "@/lib/member-names";
+import { publicIdentityForUser } from "@/lib/profile-service";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ groupId: string }> }) {
   const { groupId } = await params;
@@ -11,7 +11,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ gro
   const access = await requireGroupMember(groupId);
   if ("response" in access) return access.response;
   const rows = await getDb().select().from(discussionGroupMembers).where(eq(discussionGroupMembers.groupId, groupId));
-  const names = await resolveDisplayNames(rows.map((row) => row.userId));
-  const members = rows.map((row) => ({ ...row, displayName: names[row.userId] }));
+  const members = await Promise.all(rows.map(async (row) => ({
+    id: row.id, role: row.role, status: row.status,
+    ...(await publicIdentityForUser(row.userId, row.profileType, row.secondaryProfileId)),
+  })));
   return NextResponse.json({ members });
 }

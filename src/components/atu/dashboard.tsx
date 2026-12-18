@@ -206,13 +206,6 @@ export default function Dashboard({ initial = "home", member }: Props) {
               </section>
             </>
           ) : null}
-          {(screen === "academy" || screen === "home") && (
-            <section className="detail">
-              <h2>{t.language === "Switch to Burmese" ? "Offline Academy" : "အင်တာနက်မလို သင်တန်းများ"}</h2>
-              <p>{t.language === "Switch to Burmese" ? "Download a sample lesson and keep learning without internet." : "နမူနာသင်ခန်းစာ ဒေါင်းလုဒ်လုပ်ပြီး အင်တာနက်မရှိလည်း ဆက်လေ့လာပါ။"}</p>
-              <a className="secondary" href="/offline/index.html">↓ {t.language === "Switch to Burmese" ? "Open offline learning" : "သင်ခန်းစာ ဖွင့်မယ်"}</a>
-            </section>
-          )}
           {screen === "academy" ? <AcademyHome userId={member?.id} focusCourseId={academyFocusCourseId} /> : null}
           {screen === "lesson" && (
             <section className="glass detail">

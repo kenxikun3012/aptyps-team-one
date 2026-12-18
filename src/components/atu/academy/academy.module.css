@@ -4,6 +4,10 @@
 .catalogHead { display:flex;align-items:end;justify-content:space-between;gap:16px;margin:28px 2px 16px; }
 .catalogHead h2 { margin:0;font-size:clamp(20px,2.15vw,26px);letter-spacing:-.035em; }
 .courseCount { display:inline-flex;align-items:center;gap:7px;flex:none;padding:9px 13px;border:1px solid var(--edge);border-radius:999px;color:var(--muted);background:var(--field);font-size:12px;font-weight:650; }
+.tabRow { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap; }
+.offlineButton { display:inline-flex;align-items:center;gap:7px;flex:none;min-height:40px;padding:9px 15px;border:1px solid var(--edge);border-radius:999px;color:var(--ink);background:var(--field);font-size:13px;font-weight:650;text-decoration:none;transition:border-color .2s,background .2s,transform .2s; }
+.offlineButton:hover { border-color:var(--accent);transform:translateY(-1px); }
+.offlineButton:focus-visible { outline:2px solid var(--accent);outline-offset:2px; }
 .tabs { display:flex;gap:7px;align-items:center;width:max-content;max-width:100%;padding:5px;border:1px solid var(--edge);border-radius:16px;background:var(--field); }
 .tab,.tabActive { min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px;border:0;border-radius:12px;background:transparent;color:var(--muted)!important;cursor:pointer;font-size:13px!important;font-weight:630!important;transition:background .2s,color .2s,box-shadow .2s; }
 .tab:hover { background:#ffffff70; }

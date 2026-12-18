@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, CheckCircle2, GraduationCap, SearchX } from "lucide-react";
+import { BookOpen, CheckCircle2, Download, GraduationCap, SearchX } from "lucide-react";
 import { burmese } from "../copy";
 import { useLanguage } from "../shared";
 import type { Course, CourseCategory, Enrollment } from "./academy-types";
@@ -290,8 +290,11 @@ export default function AcademyHome({ userId, focusCourseId }: { userId?: string
     {catalogLoading && <p className={styles.notice} role="status">{myanmar ? "အကယ်ဒမီသင်တန်းများ တင်နေသည်..." : "Loading Academy courses…"}</p>}
     {!userId && <p className={styles.notice}>{myanmar ? "တိုးတက်မှုကို ဤစက်တွင် သိမ်းထားသည်။ အခြားစက်များနှင့် ထပ်တူပြုရန် " : "Progress is saved on this device. To sync across devices, "}<a href="/auth/sign-in">{myanmar ? "အကောင့်ဝင်ပါ" : "sign in"}</a></p>}
     <div className={styles.catalogHead}><div><h2>{myanmar ? "သင်ယူမှုခရီးစဉ်ကို စတင်ပါ" : "Explore the course catalog"}</h2></div><span className={styles.courseCount}><BookOpen size={16} />{myanmar ? `သင်တန်း ${courses.length} ခု` : `${courses.length} courses`}</span></div>
-    <div className={styles.tabs} role="tablist" aria-label={myanmar ? "သင်တန်းစာရင်း" : "Course lists"}>
-      {(["all", "learning", "completed"] as Tab[]).map((id, index) => { const Icon = index === 0 ? BookOpen : index === 1 ? GraduationCap : CheckCircle2; const count = id === "learning" ? enrollments.filter(item => !item.completed).length : id === "completed" ? enrollments.filter(item => item.completed).length : 0; return <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? styles.tabActive : styles.tab} onClick={() => setTab(id)}><Icon size={17} />{tabLabels[id]}{id !== "all" && count > 0 && <span className={styles.tabCount}>{count}</span>}</button>; })}
+    <div className={styles.tabRow}>
+      <div className={styles.tabs} role="tablist" aria-label={myanmar ? "သင်တန်းစာရင်း" : "Course lists"}>
+        {(["all", "learning", "completed"] as Tab[]).map((id, index) => { const Icon = index === 0 ? BookOpen : index === 1 ? GraduationCap : CheckCircle2; const count = id === "learning" ? enrollments.filter(item => !item.completed).length : id === "completed" ? enrollments.filter(item => item.completed).length : 0; return <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? styles.tabActive : styles.tab} onClick={() => setTab(id)}><Icon size={17} />{tabLabels[id]}{id !== "all" && count > 0 && <span className={styles.tabCount}>{count}</span>}</button>; })}
+      </div>
+      <a className={styles.offlineButton} href="/offline/index.html"><Download size={16} aria-hidden="true" />{myanmar ? "အင်တာနက်မလို သင်ခန်းစာ" : "Offline learning"}</a>
     </div>
     {tab === "learning" && <DownloadedLessons myanmar={myanmar} />}
     <CourseFilters myanmar={myanmar} query={query} setQuery={setQuery} category={category} setCategory={setCategory} />
